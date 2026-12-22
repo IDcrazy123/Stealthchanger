@@ -3,8 +3,10 @@ backups/
 *.bkp
 *.bak
 
-# Machine-local identities and secrets
+# Machine-local identities, AFC runtime state, and secrets
 machine-identities.local.json
+*.var
+*.var.*
 *.env
 *.secrets
 *.key

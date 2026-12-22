@@ -201,6 +201,7 @@ rsync -a \
   --exclude "toolchanger/readonly-configs/" \
   --exclude "moonraker.conf" \
   --exclude "machine-identities.local.json" \
+  --exclude "*.var*" \
   --exclude "*.env" \
   --exclude "*.secrets" \
   --exclude "*.md" \
@@ -244,6 +245,7 @@ rsync -a "${RSYNC_MODE[@]}" --itemize-changes \
   --exclude "toolchanger/readonly-configs/" \
   --exclude "moonraker.conf" \
   --exclude "machine-identities.local.json" \
+  --exclude "*.var*" \
   --exclude "*.env" \
   --exclude "*.secrets" \
   --exclude "README.md" \

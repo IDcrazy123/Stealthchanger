@@ -61,9 +61,15 @@
   - Xác nhận chiều quay motor DC N20 đúng trên cả 5 lane (`TEST LANE=lane0..4`).
   - `BoxTurtle_1: READY`, `Toolchanger StealthChanger: Toolchanger Ready`, `0 warnings`, `0 lỗi`.
 
+- [x] **Hoàn tất 100% hạ tầng phần mềm AFC + Spoolman & Cơ chế bật/tắt 1 chỗ (`2026-12-22 20:42`):**
+  - Cập nhật `print-macros.cfg` hỗ trợ song song cả 2 chế độ cảm biến (`filament_sensor_T0..T4` và `extruder*_tool_start`).
+  - Tách phần cứng BoxTurtle thành **Mode A (Legacy — đang BẬT để in ổn định)** (`wgb5-legacy.cfg` + `legacy-tool-sensors.cfg`) và **Mode B (AFC 5-Lane — tạm TẮT bằng comment trong `printer.cfg`)** (`Printer-Setup/AFC/AFC.cfg` + `AFC_Hardware.cfg`), kèm dispatcher nút bấm `_WGB_BTN_DISPATCH` / `_AFC_BTN_PRESS`.
+  - Bảo vệ `AFC.var*` trong `install.sh` (`--exclude "*.var*"`) và `.gitignore`; thêm `[update_manager afc-klipper-add-on]` và tạm comment `[spoolman]` trong `moonraker.conf`.
+  - Triển khai sạch lên `voron-local` bằng `install.sh` (Mode A active — sẵn sàng in ngay, không lỗi).
+
 ## In Progress
 
-- [ ] Nghiệm thu **Spoolman + nạp/rút sợi nóng** qua `T0`–`T4` và cập nhật lớp tương thích `print-macros.cfg` (`extruder*_tool_start` thay cho `filament_sensor_T0..T4`) trước khi chạy `PRINT_START`.
+- [ ] Chờ lắp hoàn thiện phần cứng ống PTFE cho cả 5 lane → bỏ comment Mode B trong `printer.cfg` + `[spoolman]` trong `moonraker.conf`, đo lại `dist_hub` thực tế và nghiệm thu Spoolman.
 
 ## Pending Tasks (Ưu tiên cao)
 
