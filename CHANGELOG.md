@@ -5,6 +5,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 ## [Unreleased]
 
 ### Added
+- Thêm cấu hình Phase C 5-lane (`examples/afc-phase-c-5lane/AFC_Hardware_5Lane.cfg`) cho đầy đủ 5 lane `L0`–`L4` ↔ `T0`–`T4` (đã triển khai và xác minh `ready`, 0 lỗi trên `voron-local`).
 - Thêm bộ cấu hình mẫu Phase B (`examples/afc-phase-b-l0/README.md`, `AFC.cfg`, `AFC_Hardware_PhaseB_L0.cfg`) cho bench test 1 lane `L0 ↔ T0` dựa trên mã nguồn upstream `ArmoredTurtle/AFC-Klipper-Add-On` (`AFC_Toolchanger.py`) và `kashine6/WGB-Board-For-BoxTurtle-MMU` (`hardware_pwm: False`).
 - Tạo `docs/REFERENCES.md` tổng hợp toàn bộ nguồn tham khảo và hệ sinh thái dự án.
 - Tạo `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` thiết kế kiến trúc tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman 5-lane `hub: direct` kèm phân tích 5 điểm xung đột và kế hoạch Phase A–D.
