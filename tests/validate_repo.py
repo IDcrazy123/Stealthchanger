@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Static validation suite for the StealthChanger repository.
+
+Checks:
+1. Python syntax check (py_compile) for all .py files in config/ and tests/.
+2. JSON syntax check for manifests/.
+3. Klipper config [include ...] resolution starting from config/printer.cfg.
+4. Secret / sensitive data scan (real CAN UUIDs, SAVE_CONFIG block, private keys, tokens).
+5. Duplicate section detection within single config files.
+
+Note: Static checks cannot simulate Klipper MCU timing, Jinja2 runtime state,
+or physical hardware clearance. Hardware tests must be executed separately
+under operator supervision.
+"""
+
+from pathlib import Path
+import json
+import py_compile
+import re
+import sys
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CONFIG_ROOT = REPO_ROOT / "config"
+
+# External files managed on the Pi (not stored in this repository)
+EXTERNAL_INCLUDES = {
+    "mainsail.cfg",
+    "toolchanger/readonly-configs/toolchanger-include.cfg",
+}
+
+SECRET_PATTERNS = [
+    ("Real 12-hex CAN UUID", re.compile(r"(?im)^\s*canbus_uuid:\s*[0-9a-f]{12}\b")),
+    ("SAVE_CONFIG block in public config", re.compile(r"#\*#\s*<---------------------- SAVE_CONFIG ---------------------->")),
+    ("Private Key header", re.compile(r"-----BEGIN (?:RSA |OPENSSH |EC |DSA )?PRIVATE KEY-----")),
+    ("GitHub Token", re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b")),
+]
+
+SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+INCLUDE_RE = re.compile(r"^\s*\[include\s+([^\]]+)\]\s*$")
+
+
+def check_python_syntax() -> list[str]:
+    errors = []
+    for py_file in sorted(REPO_ROOT.rglob("*.py")):
+        if "backups" in py_file.parts:
+            continue
+        try:
+            py_compile.compile(str(py_file), doraise=True)
+        except py_compile.PyCompileError as exc:
+            errors.append(f"Python syntax error in {py_file.relative_to(REPO_ROOT)}: {exc}")
+    return errors
+
+
+def check_manifests() -> list[str]:
+    errors = []
+    manifests_dir = REPO_ROOT / "manifests"
+    for jf in sorted(manifests_dir.glob("*.json")):
+        try:
+            json.loads(jf.read_text(encoding="utf-8-sig"))
+        except Exception as exc:
+            errors.append(f"Invalid JSON in {jf.relative_to(REPO_ROOT)}: {exc}")
+    return errors
+
+
+def check_config_includes() -> list[str]:
+    errors = []
+    visited = set()
+
+    def walk(cfg_path: Path) -> None:
+        if cfg_path in visited:
+            return
+        visited.add(cfg_path)
+        for line in cfg_path.read_text(encoding="utf-8-sig").splitlines():
+            m = INCLUDE_RE.match(line)
+            if not m:
+                continue
+            target = m.group(1).strip()
+            if target in EXTERNAL_INCLUDES:
+                continue
+            resolved = (cfg_path.parent / target).resolve()
+            if "*" in target:
+                matches = list(cfg_path.parent.glob(target))
+                if not matches:
+                    errors.append(f"Include glob matched nothing: {target} in {cfg_path.relative_to(REPO_ROOT)}")
+                for match in matches:
+                    walk(match)
+            else:
+                if not resolved.is_file():
+                    errors.append(f"Missing include target: {target} in {cfg_path.relative_to(REPO_ROOT)}")
+                else:
+                    walk(resolved)
+
+    printer_cfg = CONFIG_ROOT / "printer.cfg"
+    if not printer_cfg.is_file():
+        errors.append("Missing config/printer.cfg")
+    else:
+        walk(printer_cfg)
+    return errors
+
+
+def check_duplicate_sections_in_same_file() -> list[str]:
+    errors = []
+    for cfg in sorted(CONFIG_ROOT.rglob("*.cfg")):
+        seen = set()
+        for lineno, line in enumerate(cfg.read_text(encoding="utf-8-sig").splitlines(), 1):
+            m = SECTION_RE.match(line)
+            if not m:
+                continue
+            sec = m.group(1).strip()
+            if sec.startswith("include "):
+                continue
+            if sec in seen:
+                errors.append(f"Duplicate section [{sec}] in {cfg.relative_to(REPO_ROOT)}:{lineno}")
+            seen.add(sec)
+    return errors
+
+
+def check_secrets() -> list[str]:
+    errors = []
+    for path in sorted(REPO_ROOT.rglob("*")):
+        if not path.is_file():
+            continue
+        if any(part in (".git", "backups", "__pycache__") for part in path.parts):
+            continue
+        if path.suffix.lower() in (".png", ".jpg", ".jpeg", ".zip", ".bin", ".stdata"):
+            continue
+        if path == Path(__file__).resolve():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except UnicodeDecodeError:
+            continue
+        for label, pattern in SECRET_PATTERNS:
+            if label.startswith("SAVE_CONFIG") and path.suffix.lower() != ".cfg":
+                continue
+            if pattern.search(text):
+                errors.append(f"Secret/sensitive match ({label}) in {path.relative_to(REPO_ROOT)}")
+    return errors
+
+
+def main() -> int:
+    checks = [
+        ("Python syntax", check_python_syntax),
+        ("Manifest JSON", check_manifests),
+        ("Config includes", check_config_includes),
+        ("Duplicate sections (per file)", check_duplicate_sections_in_same_file),
+        ("Secret & CAN UUID scan", check_secrets),
+    ]
+    all_errors = []
+    for name, fn in checks:
+        errs = fn()
+        status = "PASS" if not errs else f"FAIL ({len(errs)})"
+        print(f"[{status}] {name}")
+        for e in errs:
+            print(f"  - {e}")
+        all_errors.extend(errs)
+    if all_errors:
+        print(f"\nValidation failed with {len(all_errors)} error(s).")
+        return 1
+    print("\nAll static validation checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

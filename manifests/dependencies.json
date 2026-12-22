@@ -1,0 +1,179 @@
+{
+  "baseline_captured_at": "2026-12-22T15:30:00+07:00",
+  "printer_hostname": "voron-local",
+  "os": {
+    "distribution": "Debian GNU/Linux 12 (bookworm)",
+    "mainsailos_version": "2.2.2",
+    "kernel": "6.12.119+rpt-rpi-v8",
+    "arch": "aarch64",
+    "host_hardware": "Raspberry Pi Compute Module 4 Rev 1.1 (4 cores, 3.5 GiB RAM, 29 GiB eMMC/SD)",
+    "python_klippy_env": "3.11.2"
+  },
+  "canbus": {
+    "interface": "can0",
+    "driver": "gs_usb",
+    "bitrate": 1000000,
+    "tx_queue_len": 128
+  },
+  "services": {
+    "klipper": "active (running)",
+    "moonraker": "active (running)",
+    "KlipperScreen": "active (running)",
+    "crowsnest": "active (running)",
+    "nginx": "active (running)",
+    "sonar": "inactive (dead)",
+    "spoolman": "http://127.0.0.1:7912 (configured in moonraker.conf; systemd unit not under system bus)"
+  },
+  "upstream_repositories": [
+    {
+      "name": "klipper",
+      "path_on_pi": "/home/voron/klipper",
+      "remote_url": "https://github.com/Klipper3d/klipper.git",
+      "branch": "master",
+      "version": "v0.14.0-17-g9ef7a5b01",
+      "commit": "9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247",
+      "notes": "Clean tracked files (klipper-pty-client-gate.patch NOT applied); untracked symlinks/files in klippy/extras/"
+    },
+    {
+      "name": "moonraker",
+      "path_on_pi": "/home/voron/moonraker",
+      "remote_url": "https://github.com/Arksine/moonraker.git",
+      "branch": "master",
+      "version": "v0.11.0-11-g73e8d79",
+      "commit": "73e8d797660c157ba5740820bef4238c5537e731",
+      "notes": "Untracked moonraker/components/timelapse.py"
+    },
+    {
+      "name": "klipper-toolchanger-easy",
+      "path_on_pi": "/home/voron/klipper-toolchanger-easy",
+      "remote_url": "https://github.com/jwellman80/klipper-toolchanger-easy.git",
+      "branch": "main",
+      "version": "v0.0.0-258-ge881fe40",
+      "commit": "e881fe40949a3999b0d63f59c22df589474eae9b",
+      "notes": "Owns toolchanger/readonly-configs/ symlinks and klippy/extras/tool*.py symlinks"
+    },
+    {
+      "name": "axiscope",
+      "path_on_pi": "/home/voron/axiscope",
+      "remote_url": "https://github.com/nic335/Axiscope.git",
+      "branch": "main",
+      "version": "v1.1-35-g6aa6a89a",
+      "commit": "6aa6a89a3272f6dc08476d124a49cccb6a0b2fe1",
+      "notes": "Symlinked klippy/extras/axiscope.py; used for camera XY and PF2 coarse Z"
+    },
+    {
+      "name": "Klippain-ShakeTune",
+      "path_on_pi": "/home/voron/klippain_shaketune",
+      "remote_url": "https://github.com/Frix-x/klippain-shaketune.git",
+      "branch": "main",
+      "version": "v6.0.0-0-g354ee4be",
+      "commit": "354ee4be6db218715239f7b9411c2c37fdea23dd",
+      "notes": "Symlinked klippy/extras/shaketune"
+    },
+    {
+      "name": "mainsail",
+      "path_on_pi": "/home/voron/mainsail",
+      "remote_url": "https://github.com/mainsail-crew/mainsail",
+      "branch": "stable",
+      "version": "v2.19.0",
+      "commit": "web_release",
+      "notes": "Web UI"
+    },
+    {
+      "name": "mainsail-config",
+      "path_on_pi": "/home/voron/mainsail-config",
+      "remote_url": "https://github.com/mainsail-crew/mainsail-config.git",
+      "branch": "master",
+      "version": "v1.2.1-1-gff3869a6",
+      "commit": "ff3869a621db17ce3ef660adbbd3fa321995ac42",
+      "notes": "Provides mainsail.cfg"
+    },
+    {
+      "name": "KlipperScreen",
+      "path_on_pi": "/home/voron/KlipperScreen",
+      "remote_url": "https://github.com/KlipperScreen/KlipperScreen.git",
+      "branch": "master",
+      "version": "v0.4.8-57-g402d2adb",
+      "commit": "402d2adbb8315cbab42f1c308be7fe762fe1934f",
+      "notes": "3 commits behind upstream as of 2026-12-22"
+    },
+    {
+      "name": "crowsnest",
+      "path_on_pi": "/home/voron/crowsnest",
+      "remote_url": "https://github.com/mainsail-crew/crowsnest.git",
+      "branch": "master",
+      "version": "v4.2.0-1-gcf936dab",
+      "commit": "cf936dabdcf6a3d1eb0138d8eea9044745b40db6",
+      "notes": "USB MF500 camera-streamer WebRTC"
+    },
+    {
+      "name": "moonraker-timelapse",
+      "path_on_pi": "/home/voron/moonraker-timelapse",
+      "remote_url": "https://github.com/mainsail-crew/moonraker-timelapse.git",
+      "branch": "main",
+      "version": "v0.0.1-143-gc7fff11e",
+      "commit": "c7fff11e542b95e0e15b8bb1443cea8159ac0274",
+      "notes": "Moonraker component"
+    },
+    {
+      "name": "sonar",
+      "path_on_pi": "/home/voron/sonar",
+      "remote_url": "https://github.com/mainsail-crew/sonar.git",
+      "branch": "main",
+      "version": "v0.2.0-2-g74494cc3",
+      "commit": "74494cc37e415e7c43e9e497d53fbabc252a5b40",
+      "notes": "Service currently inactive"
+    },
+    {
+      "name": "All-Config-Voron",
+      "path_on_pi": "/home/voron/All-Config-Voron",
+      "remote_url": "https://github.com/IDcrazy123/All-Config-Voron.git",
+      "branch": "main",
+      "version": "v0.0.0-23-gc088c09d",
+      "commit": "c088c09d9f0d14caa0d7ad402620afdeda2b3807",
+      "notes": "Previous config repo managed by Moonraker update_manager (2 commits behind remote)"
+    }
+  ],
+  "python_packages_and_standalone_extras": [
+    {
+      "name": "cartographer3d-plugin",
+      "version": "1.11.0",
+      "location": "/home/voron/klippy-env"
+    },
+    {
+      "name": "tool_crash.py",
+      "source": "https://github.com/cekim-git/tool_crash",
+      "location": "/home/voron/klipper/klippy/extras/tool_crash.py",
+      "patched": true,
+      "patch_file": "config/scripts/patches/tool_crash-active-tool-validation.patch"
+    },
+    {
+      "name": "touch_home_retry.py",
+      "source": "project-local",
+      "location": "/home/voron/klipper/klippy/extras/touch_home_retry.py",
+      "source_in_repo": "config/scripts/klippy_extras/touch_home_retry.py"
+    }
+  ],
+  "mcus": [
+    { "name": "mcu", "board": "BTT Manta M8P V2.0", "chip": "stm32h723xx", "clock_hz": 520000000, "firmware_version": "v0.13.0-593-g2f05309d5", "canbus_bridge": true },
+    { "name": "mcu EBB0", "board": "BTT EBB36 V1.2", "chip": "stm32g0b1xx", "clock_hz": 64000000, "firmware_version": "v0.13.0-628-g373f200ca" },
+    { "name": "mcu EBB1", "board": "BTT EBB36 V1.2", "chip": "stm32g0b1xx", "clock_hz": 64000000, "firmware_version": "v0.13.0-628-g373f200ca" },
+    { "name": "mcu EBB2", "board": "BTT EBB36 V1.2", "chip": "stm32g0b1xx", "clock_hz": 64000000, "firmware_version": "v0.13.0-593-g2f05309d5" },
+    { "name": "mcu EBB3", "board": "BTT EBB36 V1.2", "chip": "stm32g0b1xx", "clock_hz": 64000000, "firmware_version": "v0.13.0-636-g293e1e9d5" },
+    { "name": "mcu EBB4", "board": "BTT EBB36 V1.2", "chip": "stm32g0b1xx", "clock_hz": 64000000, "firmware_version": "v0.13.0-593-g2f05309d5" },
+    { "name": "mcu cartographer", "board": "Cartographer V3 CAN", "chip": "stm32f042x6", "clock_hz": 48000000, "firmware_version": "CARTOGRAPHER V3 6.1.0" },
+    { "name": "mcu wgb1", "board": "WGB V3 (BoxTurtle L0-L2)", "chip": "stm32f446xx", "clock_hz": 180000000, "firmware_version": "v0.14.0-17-g9ef7a5b01" },
+    { "name": "mcu wgb2", "board": "WGB V3 (BoxTurtle L3-L4)", "chip": "stm32f446xx", "clock_hz": 180000000, "firmware_version": "v0.14.0-17-g9ef7a5b01" }
+  ],
+  "deployment_mapping": [
+    { "repo_path": "config/printer.cfg", "pi_path": "/home/voron/printer_data/config/printer.cfg", "notes": "Public body only; install.sh preserves live SAVE_CONFIG block" },
+    { "repo_path": "config/Printer-Setup/", "pi_path": "/home/voron/printer_data/config/Printer-Setup/", "notes": "CAN UUIDs rendered locally via render-identities.py" },
+    { "repo_path": "config/toolchanger/toolchanger-config.cfg", "pi_path": "/home/voron/printer_data/config/toolchanger/toolchanger-config.cfg", "notes": "User-owned KTC hooks" },
+    { "repo_path": "config/toolchanger/tools/T0.cfg..T4.cfg", "pi_path": "/home/voron/printer_data/config/toolchanger/tools/T0.cfg..T4.cfg", "notes": "CAN UUIDs rendered locally" },
+    { "repo_path": "config/scripts/klippy_extras/touch_home_retry.py", "pi_path": "/home/voron/klipper/klippy/extras/touch_home_retry.py", "notes": "Copied by install.sh" },
+    { "repo_path": "config/scripts/patches/tool_crash-active-tool-validation.patch", "pi_path": "/home/voron/klipper/klippy/extras/tool_crash.py", "notes": "Applied by install.sh" },
+    { "repo_path": "config/moonraker.conf", "pi_path": "/home/voron/printer_data/config/moonraker.conf", "notes": "Excluded from install.sh rsync to preserve machine-local settings" },
+    { "repo_path": "config/crowsnest.conf", "pi_path": "/home/voron/printer_data/config/crowsnest.conf", "notes": "Camera config" },
+    { "repo_path": "config/KlipperScreen.conf", "pi_path": "/home/voron/printer_data/config/KlipperScreen.conf", "notes": "Touchscreen UI settings" }
+  ]
+}

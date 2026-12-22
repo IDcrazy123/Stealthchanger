@@ -1,0 +1,29 @@
+# Local private backups (contain real CAN UUIDs, SAVE_CONFIG, and raw printer files)
+backups/
+*.bkp
+*.bak
+
+# Machine-local identities and secrets
+machine-identities.local.json
+*.env
+*.secrets
+*.key
+*.pem
+id_rsa*
+id_ed25519*
+
+# Logs, databases, and generated binary artifacts
+*.log
+*.log.*
+*.db
+*.sqlite
+*.sqlite3
+Generated-Data/
+ShakeTune_results/
+
+# Python and OS artifacts
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db
