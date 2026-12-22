@@ -88,9 +88,11 @@ flowchart LR
 
 ### Xung đột 2 — Va chạm lệnh `T0`..`T4` giữa AFC và KTC-Easy (`CRITICAL`)
 - **Vấn đề:** Mặc định AFC có thể tạo macro `T0..T4` (dành cho MMU 1 đầu in) làm ghi đè `T0..T4 -> SELECT_TOOL` của KTC-Easy.
-- **Giải pháp:**
-  - Tắt/không dùng bộ macro tạo `T0..T4` của AFC (hoặc cấu hình `[AFC_extruder]` theo chế độ multi-toolhead liên kết với KTC, đặt `cmd:` riêng nếu cần, ví dụ chỉ quản lý load/unload qua lệnh AFC `LANE_MOVE`, `AFC_LOAD`, `AFC_UNLOAD`, `BT_EJECT` thay vì chiếm `T0..T4`).
-  - Kiểm tra bắt buộc bằng `tests/validate_repo.py` để đảm bảo không có duplicate `[gcode_macro T0..T4]`.
+- **Giải pháp (`VERIFIED` từ upstream `AFC_Toolchanger.py` & `AFC_extruder.py`):**
+  - `AFC-Klipper-Add-On` đã có module native **`[AFC_Toolchanger StealthChanger]`** (`extras/AFC_Toolchanger.py`) gọi trực tiếp `SELECT_TOOL T=<n>` và `UNSELECT_TOOL` của KTC-Easy, đồng thời tự gọi `self.afc.spool.set_active_spool('')` khi unselect!
+  - Tắt toàn bộ macro MMU 1 đầu phun trong `AFC.cfg` (`tool_cut: False`, `park: False`, `poop: False`, `kick: False`, `wipe: False`, `form_tip: False`) để giữ nguyên quy trình `CLEAN_NOZZLE` và `PRIME_LINES` của dự án.
+  - `[AFC_extruder extruder..extruder4]` liên kết qua `toolchanger_unit: StealthChanger`, `tool: T0..T4`, và tự tạo `filament_switch_sensor extruder_tool_start` từ `pin_tool_start: ^EBBx:PB8/PB9`.
+  - Xem bộ cấu hình mẫu Phase B đã soạn sẵn tại [`../examples/afc-phase-b-l0/`](../examples/afc-phase-b-l0/README.md).
 
 ### Xung đột 3 — Đồng bộ `SYNC_EXTRUDER_MOTION` khi đổi đầu in (`HIGH`)
 - **Vấn đề:** Nếu `AFC_stepper` vẫn đang sync với `extruder` trong lúc KTC-Easy chạy `dropoff_gcode` / `pickup_gcode`, mọi chuyển động hoặc retract có thể kéo/đẩy sợi bất ngờ gây kẹt ống PTFE hoặc rơi đầu in.
@@ -106,9 +108,9 @@ flowchart LR
 
 ### Xung đột 5 — N20 Respooler Software PWM trên WGB V3 (`MEDIUM`)
 - **Vấn đề:** Bo WGB V3 dùng software PWM (`hardware_pwm: False`, `cycle_time: 0.005`, `maximum_mcu_duration: 0.8`) trên chân `DCEN` (`bt*_en`), và tuyệt đối không được kích cả `RWD` và `FWD` cùng lúc.
-- **Giải pháp:**
-  - `TODO` (Phase B): Kiểm tra phiên bản `AFC-Klipper-Add-On` hỗ trợ `afc_motor_rwd`, `afc_motor_fwd`, `afc_motor_enb` với `hardware_pwm: False` trên WGB V3 (tham khảo cấu hình mẫu từ `kashine6/WGB-Board-For-BoxTurtle-MMU`).
-  - Bắt buộc test 1 lane (`L0`) với tốc độ thấp (`afc_motor_fwd_speed` / `afc_motor_rwd_speed` giới hạn an toàn) trước khi mở sang 5 lane.
+- **Giải pháp (`VERIFIED` từ `kashine6/WGB-Board-For-BoxTurtle-MMU/README.md` mục 5.1):**
+  - Tài liệu chính thức WGB V3 xác nhận chân `EN` của N20 **không hỗ trợ Hardware PWM** — bắt buộc đặt **`hardware_pwm: False`** trong mọi section `[AFC_stepper lane0..lane4]`.
+  - Bắt buộc test 1 lane (`L0`) với tốc độ thấp (`rwd_speed_multiplier: 0.5`, `fwd_speed_multiplier: 0.5`) trước khi mở sang 5 lane.
 
 ---
 

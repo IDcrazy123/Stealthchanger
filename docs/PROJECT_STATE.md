@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** `2026-12-22 17:35 +07:00`
-- **Current Stable Version:** `Baseline Onboarding (2026-12-22)` (`VERIFIED`)
-- **Current Git Branch / Commit:** `feat/deploy-infra-and-afc-design` (sẵn sàng review/push sau khi chạy test)
+- **Last Updated:** `2026-12-22 17:58 +07:00`
+- **Current Stable Version:** `main @ 7e6f0f6` (`VERIFIED`, đã đẩy lên GitHub)
+- **Current Git Branch / Commit:** `feat/afc-phase-b-template` (soạn sẵn mẫu Phase B 1 lane `L0 ↔ T0`, chưa merge vào `main`)
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy) và chuyển hẳn quản lý nguồn về repo `Stealthchanger`.
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -45,9 +45,13 @@
 - [x] Cập nhật hạ tầng triển khai cho repo `Stealthchanger`: sửa `render-identities.py` hỗ trợ đủ 9 MCU (`WGB1`/`WGB2`), viết `tests/test_render_identities.py` (6/6 PASS), cập nhật `config/scripts/update.sh` và `config/moonraker.conf`.
 - [x] Xây dựng tài liệu thiết kế kiến trúc tích hợp BoxTurtle + AFC + Spoolman tại `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`.
 
+- [x] Merge và push `feat/deploy-infra-and-afc-design` lên `origin/main` (`7e6f0f6`).
+- [x] Khảo sát mã nguồn upstream `ArmoredTurtle/AFC-Klipper-Add-On` (`AFC_Toolchanger.py`, `AFC_extruder.py`, `AFC_stepper.py`) + `kashine6/WGB-Board-For-BoxTurtle-MMU` và soạn bộ cấu hình mẫu Phase B (`examples/afc-phase-b-l0/`).
+
 ## In Progress
 
-- [ ] Chờ người vận hành phê duyệt merge/push nhánh `feat/deploy-infra-and-afc-design` lên `main` và phê duyệt bước tiếp theo trên Pi (dry-run `install.sh` + chuyển `[update_manager]` sang `Stealthchanger` / bắt đầu Phase A-B của AFC).
+- [ ] **Hoãn triển khai hạ tầng trên Pi vì máy đang in** (`Boxturtle_ABS_1h37m.gcode` trên `T4` lúc `17:54`) — chờ máy in hoàn tất và ở trạng thái `idle` để clone `Stealthchanger`, chạy `VORON_DEPLOY_DRY_RUN=1` và chuyển `[update_manager]` trên `moonraker.conf`.
+- [ ] Review & merge nhánh `feat/afc-phase-b-template` lên `main`.
 
 ## Pending Tasks (Ưu tiên cao)
 
