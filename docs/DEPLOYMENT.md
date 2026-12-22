@@ -1,0 +1,63 @@
+# Quy trình Backup, Triển khai và Rollback (`docs/DEPLOYMENT.md`)
+
+> **Nguyên tắc sống còn:** GitHub (`Stealthchanger`) là môi trường phát triển. Máy in `voron-local` (`192.168.1.43`) là môi trường **production**. Không bao giờ tự động triển khai, tự động restart dịch vụ hay flash firmware khi chưa có phê duyệt của người vận hành.
+
+## 1. Ánh xạ đường dẫn (Repository ↔ Máy in)
+
+| Đường dẫn trong Repository | Đường dẫn thực tế trên Pi (`voron@192.168.1.43`) | Quản lý / Ghi chú |
+|---|---|---|
+| `config/printer.cfg` | `/home/voron/printer_data/config/printer.cfg` | Public body; `install.sh` giữ nguyên khối `SAVE_CONFIG` trên máy |
+| `config/Printer-Setup/*` | `/home/voron/printer_data/config/Printer-Setup/*` | CAN UUID render cục bộ từ placeholder `@VORON_CAN_*@` |
+| `config/toolchanger/toolchanger-config.cfg` | `/home/voron/printer_data/config/toolchanger/toolchanger-config.cfg` | User-owned KTC hooks |
+| `config/toolchanger/tools/T0..T4.cfg` | `/home/voron/printer_data/config/toolchanger/tools/T0..T4.cfg` | CAN UUID render cục bộ |
+| `config/scripts/klippy_extras/touch_home_retry.py` | `/home/voron/klipper/klippy/extras/touch_home_retry.py` | Được `install.sh` sao chép khi có thay đổi |
+| `config/scripts/patches/tool_crash-active-tool-validation.patch` | `/home/voron/klipper/klippy/extras/tool_crash.py` | Được `install.sh` kiểm tra & áp dụng nếu cần |
+| `config/moonraker.conf` | `/home/voron/printer_data/config/moonraker.conf` | **Bị exclude** khỏi `install.sh` để bảo vệ thiết lập mạng cục bộ |
+| *(Không lưu trong repo)* | `/home/voron/printer_data/config/toolchanger/readonly-configs/*` | Symlink do `~/klipper-toolchanger-easy` sở hữu |
+| *(Không lưu trong repo)* | `/home/voron/printer_data/config/mainsail.cfg` | Do `~/mainsail-config` sở hữu |
+
+## 2. Cơ chế `install.sh` và `render-identities.py`
+
+Script `config/scripts/install.sh` trên máy in thực hiện quy trình triển khai bảo vệ nhiều lớp:
+1. **Kiểm tra máy rảnh (`check_printer_idle`):** Truy vấn Moonraker cục bộ (`127.0.0.1:7125`); từ chối nếu đang in, pause, đổi đầu, sấy sợi, benchmark hoặc không xác định được trạng thái.
+2. **Bảo vệ `SAVE_CONFIG` (`prepare_saved_config`):** Giữ nguyên byte-for-byte khối `SAVE_CONFIG` hiện tại (từ chối ghi đè trừ khi đặt `VORON_ALLOW_CALIBRATION_REPLACE=1`).
+3. **Kiểm tra symlink KTC-Easy:** Đảm bảo 6 symlink trong `toolchanger/readonly-configs/` tồn tại và hợp lệ.
+4. **Preflight runtime:** Kiểm tra `tool_crash.py` (đã vá hay có thể áp patch sạch `--fuzz=0`) và `touch_home_retry.py`.
+5. **Render CAN UUID trong staging tạm:** `render-identities.py` đọc CAN UUID từ cấu hình đang chạy trên máy (hoặc `VORON_IDENTITIES_FILE`) và thay thế placeholder trong `/tmp/voron-public-payload.*`.
+   > ⚠️ **Lưu ý quan trọng (`KI-003`):** `render-identities.py` hiện mới hỗ trợ `MAIN`, `CARTOGRAPHER`, `T0..T4` — **CHƯA hỗ trợ `WGB1`/`WGB2`** trong `wgb5.cfg`. Cần cập nhật `render-identities.py` trước khi chạy `install.sh` với bản `wgb5.cfg` đã sanitize!
+6. **Backup trước khi ghi:** Sao lưu toàn bộ `~/printer_data/config/` vào `~/printer_data/config_backups/config-install-YYYYMMDD-HHMMSS-XXXXXX/` (kèm `runtime/` nếu có vá `tool_crash.py` hoặc cập nhật `touch_home_retry.py`).
+7. **Rsync không dùng `--delete`:** Bảo toàn file cục bộ, `Generated-Data/`, `moonraker.conf` và `readonly-configs/`.
+8. **Không tự restart:** Yêu cầu người vận hành review diff rồi mới restart Klipper/Moonraker khi máy rảnh.
+
+## 3. Quy trình chuẩn trước khi triển khai (Pre-Deployment Checklist)
+
+1. Chạy `python tests/validate_repo.py` trên máy phát triển — phải PASS 100%.
+2. Kiểm tra trạng thái máy in qua Moonraker (`/printer/info`, `/printer/objects/query?print_stats&toolchanger&pause_resume`): máy phải `ready`, không in, không pause, không sấy.
+3. Chạy thử dry-run trên Pi:
+   ```bash
+   VORON_DEPLOY_DRY_RUN=1 bash <source>/config/scripts/install.sh
+   ```
+4. Báo cáo danh sách file thay đổi, phân tích rủi ro và **xin phê duyệt của người vận hành**.
+5. Chỉ chạy triển khai thật và restart dịch vụ sau khi được phê duyệt.
+
+## 4. Quy trình Backup & Rollback
+
+### Vị trí backup hiện có
+- **Trên máy phát triển (cục bộ, gitignored):** `backups/baseline-20261222/` (40 file raw kèm `CHECKSUMS.sha256`).
+- **Trên máy in:** `~/printer_data/config_backups/config-install-*` (giữ 5 bản gần nhất qua `scripts/cleanup-voron.sh`).
+
+### Quy trình Rollback khi triển khai lỗi
+1. **Dừng ngay** mọi thao tác tiếp theo; thu thập lỗi từ `~/printer_data/logs/klippy.log` và `moonraker.log`.
+2. Xác định thư mục backup gần nhất trong `~/printer_data/config_backups/config-install-*`.
+3. Khôi phục cấu hình (chỉ khi máy rảnh và có phê duyệt):
+   ```bash
+   rsync -a --exclude "toolchanger/readonly-configs/" \
+     ~/printer_data/config_backups/<backup-dir>/ ~/printer_data/config/
+   ```
+4. Nếu có backup runtime trong `<backup-dir>/runtime/`:
+   ```bash
+   cp -a ~/printer_data/config_backups/<backup-dir>/runtime/tool_crash.py ~/klipper/klippy/extras/tool_crash.py
+   cp -a ~/printer_data/config_backups/<backup-dir>/runtime/touch_home_retry.py ~/klipper/klippy/extras/touch_home_retry.py
+   ```
+5. Khởi động lại Klipper (`sudo systemctl restart klipper`), xác minh `/printer/info` trả về `state: ready` và kiểm tra `configfile.warnings == []`.
+6. Ghi nhận sự cố vào `docs/KNOWN_ISSUES.md` và `docs/PROJECT_STATE.md`.

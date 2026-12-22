@@ -1,0 +1,65 @@
+# Nhật ký Quyết định Kiến trúc (`docs/DECISIONS.md`)
+
+Ghi nhận các quyết định thiết kế quan trọng đã xác minh từ cấu hình thực tế và quá trình tiếp nhận dự án.
+
+---
+
+### `ADR-001` — Giữ nguyên KTC-Easy (`klipper-toolchanger-easy`) cho môi trường sản xuất hiện tại
+- **Date:** `2026-12-22` (ghi nhận tại thời điểm tiếp nhận)
+- **Context:** Máy đang vận hành ổn định với 5 toolhead trên `klipper-toolchanger-easy` (`v0.0.0-258`). Trong `~/printer_data/` có dấu vết backup chuẩn bị thử nghiệm BTC (`backup-ktc-before-btc-prod`, `pre-btc-pf2-module-20261218-152323`) nhưng sản xuất hiện quay về KTC-Easy.
+- **Problem:** Cần quyết định duy trì KTC hay chuyển sang BTC ngay khi tiếp nhận.
+- **Options:** (1) Giữ KTC-Easy và lập tài liệu nghiên cứu BTC riêng; (2) Migration sang BTC ngay.
+- **Selected Solution:** Option 1 — Giữ KTC-Easy làm production baseline; nghiên cứu BTC tại [`MIGRATION_KTC_BTC.md`](MIGRATION_KTC_BTC.md).
+- **Reason:** Bảo toàn hệ thống đang hoạt động ổn định, không thay đổi kiến trúc lõi khi chưa kiểm thử đầy đủ.
+- **Impact:** Giảm thiểu rủi ro downtime và va chạm phần cứng.
+- **Risk:** Chịu các giới hạn hiện tại của KTC-Easy (ví dụ `gcode:command_error` làm reset `uninitialized`).
+- **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-002` — Cartographer V3 CAN gắn cố định trên shuttle + `require_tool_present: False`
+- **Date:** Trước `2026-12-22` (xác minh từ `calibration-probe.cfg` và `toolchanger-config.cfg`)
+- **Context:** Cần Z homing, QGL và bed mesh nhanh, chính xác mà không phụ thuộc vào từng toolhead probe (Tap).
+- **Selected Solution:** Gắn Cartographer V3 CAN cố định trên shuttle (`x_offset=0, y_offset=35`), đặt `require_tool_present: False`, luôn chạy full `G28` trước khi đổi về `T0` trong `PRINT_START`.
+- **Reason:** Tránh việc dropoff tool `T1..T4` khi chưa có Z-hop hợp lệ; loại bỏ xung đột `tool_probe_endstop`.
+- **Impact:** Toàn bộ macro `tool_probe` cũ bị vô hiệu hóa; `CLEAN_NOZZLE` và `CARTOGRAPHER_TOUCH_HOME` cố định dùng `T0`.
+- **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-003` — Phân quyền hiệu chuẩn: Axiscope (XY) + PF2 Switch (Coarse Z) + First-Layer (Final Z)
+- **Date:** Trước `2026-12-22` (xác minh từ `calibration-probe.cfg`)
+- **Context:** Tự động ghi offset từ công tắc cơ dễ sai lệch nhiệt độ và làm hỏng Z-offset sản xuất.
+- **Selected Solution:** Bỏ trống `config_file_path` trong `[axiscope]` và vô hiệu hóa `_SAVE_TOOL_OFFSET` / `_SAVE_Z_TOOL_OFFSET`. Kết quả chỉ in ra console để người vận hành duyệt thủ công; final Z xác nhận qua first-layer test.
+- **Reason:** An toàn đầu phun và độ chính xác lớp 1.
+- **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-004` — Xử lý `tool_crash` bằng Pause không di chuyển XYZ + Patch active-tool validation
+- **Date:** Trước `2026-12-22` (xác minh từ `tool-crash.cfg` và `scripts/patches/tool_crash-active-tool-validation.patch`)
+- **Context:** Mặc định `tool_crash` tắt máy (shutdown) hoặc kích hoạt nhầm từ pin của tool đang đậu trên dock.
+- **Selected Solution:** Vá `tool_crash.py` gọi `self._sync_expected()`, đặt `crash_gcode: _TOOL_CRASH_SAFE_PAUSE` lưu trạng thái Mainsail/KTC và pause tại chỗ **không park XYZ** (`_TOOL_RECOVERY.required = 1`).
+- **Reason:** Tránh làm rơi/gãy đầu in thêm khi di chuyển park trong trạng thái gắn không chắc chắn, đồng thời vẫn cho phép phục hồi (`RESUME`) nếu người vận hành xử lý được.
+- **Risk:** Lệnh G-code đã nạp sẵn vào motion queue vẫn chạy hết trước khi handler thực thi (giới hạn upstream của `tool_crash`).
+- **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-005` — Dùng Klipper Extra `touch_home_retry.py` và cơ chế Soft-Reject khi đang in
+- **Date:** Trước `2026-12-22` (xác minh từ `touch_home_retry.py` và các file `Printer-Setup/*.cfg`)
+- **Context:** Trong Klipper, mọi `CommandError` đều phát sự kiện `gcode:command_error` làm KTC-Easy reset `toolchanger` về `uninitialized`.
+- **Selected Solution:**
+  1. Bọc `CARTOGRAPHER_TOUCH_HOME` trong Python extra `touch_home_retry.py` để bắt `gcode.error`, tự lau lại `T0` tối đa 2 lần rồi thử lại.
+  2. Mọi macro bảo trì dùng `RESPOND TYPE=error` (soft-reject) thay vì `action_raise_error` khi máy đang in/pause.
+- **Reason:** Ngăn thao tác nhầm trên UI hoặc lỗi touch tạm thời làm hỏng trạng thái KTC giữa bản in.
+- **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-006` — Không công khai CAN UUID và `SAVE_CONFIG` trên GitHub công khai
+- **Date:** `2026-12-22`
+- **Context:** Repository `https://github.com/IDcrazy123/Stealthchanger` ở chế độ `Public`.
+- **Selected Solution:** Thay toàn bộ CAN UUID trong `config/` bằng placeholder `@VORON_CAN_*@`, tách `SAVE_CONFIG` khỏi `config/printer.cfg`, lưu bản gốc nguyên vẹn vào `backups/baseline-20261222/` (đã thêm vào `.gitignore`).
+- **Reason:** Bảo vệ định danh phần cứng và ngăn ghi đè nhầm dữ liệu hiệu chuẩn máy cục bộ.
+- **Status:** `ACCEPTED (VERIFIED)`
