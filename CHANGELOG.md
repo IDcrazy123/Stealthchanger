@@ -5,6 +5,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 ## [Unreleased]
 
 ### Added
+- Chuẩn hóa và đưa cấu hình 5-lane AFC vào `config/Printer-Setup/AFC/` (`AFC.cfg`, `AFC_Hardware.cfg`): bảng màu LED đồng bộ `bt-controls.cfg`, đảo cực tính `prep` (`^!wgb...`), ghép đúng `T0`–`T4` ↔ `lane0`–`lane4` (`force_assign_map: True`), nghiệm thu `BoxTurtle_1: READY` + `Toolchanger Ready` + 0 lỗi trên `voron-local`.
 - Thêm cấu hình Phase C 5-lane (`examples/afc-phase-c-5lane/AFC_Hardware_5Lane.cfg`) cho đầy đủ 5 lane `L0`–`L4` ↔ `T0`–`T4` (đã triển khai và xác minh `ready`, 0 lỗi trên `voron-local`).
 - Thêm bộ cấu hình mẫu Phase B (`examples/afc-phase-b-l0/README.md`, `AFC.cfg`, `AFC_Hardware_PhaseB_L0.cfg`) cho bench test 1 lane `L0 ↔ T0` dựa trên mã nguồn upstream `ArmoredTurtle/AFC-Klipper-Add-On` (`AFC_Toolchanger.py`) và `kashine6/WGB-Board-For-BoxTurtle-MMU` (`hardware_pwm: False`).
 - Tạo `docs/REFERENCES.md` tổng hợp toàn bộ nguồn tham khảo và hệ sinh thái dự án.

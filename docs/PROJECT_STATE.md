@@ -53,11 +53,17 @@
 
 - [x] **Bước 0–2 + Cấp 3.1 Phase B (1 lane `L0 ↔ T0`) trên `voron-local` (`2026-12-22`):** Backup toàn phần (`~/printer_data/config_backups/pre-afc-phase-b-20261222/`), clone `AFC-Klipper-Add-On` (`790e74d`), symlink 34 file extras, nạp `AFC.cfg` + `AFC_Hardware_PhaseB_L0.cfg` (đã xác minh thực tế: `tool: tool T0`, `pwm: True` + `hardware_pwm: False`, `hub: direct` trên `lane0`), restart Klipper đạt `state: ready`, 0 warnings, toàn bộ object `AFC` + `AFC_Toolchanger StealthChanger` + `toolchanger` hoạt động song song.
 
-- [x] **Phase C (5-Lane AFC `lane0`–`lane4` ↔ `T0`–`T4`) đã bật trên `voron-local` (`2026-12-22`):** Triển khai `AFC_Hardware_5Lane.cfg` (đủ 5 lane `lane0..lane4`, 5 buffer `BT_BUF_L0..L4`, 5 extruder `extruder..extruder4`, 5 sensor `extruder*_tool_start`, `AFC_Toolchanger StealthChanger`, `AFC_Indicator`, `wgb_fan`), bàn giao pin tạm thời `# [PHASE-C-AFC]`, restart Klipper đạt **`state: ready`, 0 warnings, 0 lỗi AFC**.
+- [x] **Tổng nghiệm thu AFC 5-Lane trong `Printer-Setup/AFC/` (`2026-12-22 19:24`):**
+  - Chuyển toàn bộ cấu hình AFC vào `Printer-Setup/AFC/` (`AFC.cfg`, `AFC_Hardware.cfg`, `AFC.var.*`).
+  - Chuẩn hóa màu & độ sáng LED theo `bt-controls.cfg` (`0.24–0.32` bình thường, `0.50` lỗi, xanh dương dịu `0,0,0.30` rỗng).
+  - Sửa cực tính 5 công tắc `prep:` thành `^!wgb...` (khớp thực tế: `lane0/1/2/4` = `EMPTY READY FOR SPOOL`, `lane3` = `LOCKED AND LOADED`).
+  - Ghép đúng 1-1: `T0→lane0`, `T1→lane1`, `T2→lane2`, `T3→lane3`, `T4→lane4` (`force_assign_map: True`, xóa `T5..T9` cũ).
+  - Xác nhận chiều quay motor DC N20 đúng trên cả 5 lane (`TEST LANE=lane0..4`).
+  - `BoxTurtle_1: READY`, `Toolchanger StealthChanger: Toolchanger Ready`, `0 warnings`, `0 lỗi`.
 
 ## In Progress
 
-- [ ] Nghiệm thu thực tế **AFC + Spoolman** trên cả 5 lane (`TEST LANE=lane1..4`, gán `spool_id` trên Spoolman, test load/unload/buffer sync và xây dựng lớp tương thích `print-macros.cfg` cho `extruder*_tool_start`).
+- [ ] Nghiệm thu **Spoolman + nạp/rút sợi nóng** qua `T0`–`T4` và cập nhật lớp tương thích `print-macros.cfg` (`extruder*_tool_start` thay cho `filament_sensor_T0..T4`) trước khi chạy `PRINT_START`.
 
 ## Pending Tasks (Ưu tiên cao)
 
