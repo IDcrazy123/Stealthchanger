@@ -26,12 +26,10 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ---
 
-### `KI-003` — `render-identities.py` hỗ trợ CAN UUID cho `wgb1` và `wgb2` (`FIXED IN REPO — PENDING DEPLOY`)
-- **Severity:** `Resolved in Repo (P0 cleared)`
-- **Symptoms:** Trước đây `render-identities.py` chỉ hỗ trợ 7 MCU (`MAIN`, `CARTOGRAPHER`, `T0..T4`), chưa hỗ trợ `WGB1`/`WGB2` trong `wgb5.cfg`.
-- **Evidence:** Đã cập nhật `config/scripts/render-identities.py` phân tích theo section `[mcu ...]` cho đủ 9 MCU (`MAIN`, `CARTOGRAPHER`, `T0..T4`, `WGB1`, `WGB2`) và xác minh bằng 6 unit tests trong `tests/test_render_identities.py`.
-- **Affected Components:** `config/scripts/render-identities.py`, `config/Printer-Setup/BoxTurtle/wgb5.cfg`, `tests/test_render_identities.py`.
-- **Verification Status:** `VERIFIED` (unit test & roundtrip template PASS; chờ dry-run thực tế trên Pi khi được phê duyệt).
+### `KI-003` — `render-identities.py` hỗ trợ CAN UUID cho `wgb1` và `wgb2` (`RESOLVED`)
+- **Severity:** `Resolved`
+- **Evidence:** Đã cập nhật `config/scripts/render-identities.py` cho đủ 9 MCU (`MAIN`, `CARTOGRAPHER`, `T0..T4`, `WGB1`, `WGB2`), PASS 6/6 unit test (`tests/test_render_identities.py`) và **PASS `VORON_DEPLOY_DRY_RUN=1` trên máy in thực tế `voron-local` (`2026-12-22`)**.
+- **Verification Status:** `VERIFIED`.
 
 ---
 
@@ -51,14 +49,9 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ---
 
-### `KI-005` — Song song hai repository cấu hình (`All-Config-Voron` vs `Stealthchanger`)
-- **Severity:** `P1 - Medium (Operational Risk)`
-- **Symptoms:** Dễ gây drift cấu hình nếu vừa cập nhật qua Moonraker (`All-Config-Voron`, hiện đang chậm 2 commit so với remote) vừa phát triển trên `Stealthchanger`.
-- **Evidence:** `moonraker.conf` khai báo `[update_manager All-Config-Voron]` trỏ tới `https://github.com/IDcrazy123/All-Config-Voron.git`.
-- **Root Cause:** Đang trong quá trình chuyển tiếp/chuẩn hóa sang repository `Stealthchanger`.
-- **Affected Components:** `moonraker.conf`, quy trình deployment.
-- **Workaround:** Luôn kiểm tra trạng thái thực tế trên Pi trước mọi thay đổi.
-- **Proposed Solution:** Người vận hành đã chốt (`2026-12-22`, xem `ADR-007`) **chuyển hẳn sang sử dụng repo `Stealthchanger`**. Cần cập nhật `[update_manager]` trong `moonraker.conf` trên Pi và `config/scripts/update.sh` (URL archive) ở đợt triển khai được phê duyệt kế tiếp.
+### `KI-005` — Chuyển đổi nguồn cấu hình từ `All-Config-Voron` sang `Stealthchanger` (`RESOLVED`)
+- **Severity:** `Resolved`
+- **Evidence:** Ngày `2026-12-22`, đã clone `~/Stealthchanger`, sao lưu `moonraker.conf.pre-stealthchanger`, chuyển `[update_manager Stealthchanger]` trên `voron-local`, restart `moonraker` và xác minh `/machine/update/status` báo `is_valid: true`, `pristine: true`.
 - **Verification Status:** `VERIFIED`.
 
 ---

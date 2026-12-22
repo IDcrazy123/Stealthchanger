@@ -2,10 +2,10 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** `2026-12-22 17:58 +07:00`
-- **Current Stable Version:** `main @ 7e6f0f6` (`VERIFIED`, đã đẩy lên GitHub)
-- **Current Git Branch / Commit:** `feat/afc-phase-b-template` (soạn sẵn mẫu Phase B 1 lane `L0 ↔ T0`, chưa merge vào `main`)
-- **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy) và chuyển hẳn quản lý nguồn về repo `Stealthchanger`.
+- **Last Updated:** `2026-12-22 18:16 +07:00`
+- **Current Stable Version:** `main @ e35dd0a` (`VERIFIED`, đã đồng bộ trên GitHub và Pi `~/Stealthchanger`)
+- **Current Git Branch / Commit:** `main`
+- **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
   - Moonraker: `v0.11.0-11-g73e8d79` (`73e8d797660c157ba5740820bef4238c5537e731`) (`VERIFIED`)
@@ -13,7 +13,7 @@
   - Cartographer3D Plugin / FW: `1.11.0` / `CARTOGRAPHER V3 6.1.0` (`VERIFIED`)
   - Axiscope: `v1.1-35-g6aa6a89a` (`VERIFIED`)
   - ShakeTune: `v6.0.0-0-g354ee4be` (`VERIFIED`)
-  - `All-Config-Voron` (trên Pi): `v0.0.0-23-gc088c09d` (chậm 2 commit so với remote) (`VERIFIED`)
+  - `Stealthchanger` (trên Pi `~/Stealthchanger`): `v0.0.0-6-ge35dd0a2` (`pristine: true`, `is_valid: true`, `0` commits behind) (`VERIFIED`)
 
 ## Hardware Status (`VERIFIED` 2026-12-22)
 
@@ -48,16 +48,17 @@
 - [x] Merge và push `feat/deploy-infra-and-afc-design` lên `origin/main` (`7e6f0f6`).
 - [x] Khảo sát mã nguồn upstream `ArmoredTurtle/AFC-Klipper-Add-On` (`AFC_Toolchanger.py`, `AFC_extruder.py`, `AFC_stepper.py`) + `kashine6/WGB-Board-For-BoxTurtle-MMU` và soạn bộ cấu hình mẫu Phase B (`examples/afc-phase-b-l0/`).
 
+- [x] Merge và push `feat/afc-phase-b-template` lên `origin/main` (`e35dd0a`).
+- [x] Triển khai hạ tầng `Stealthchanger` trên Pi `voron-local`: clone `~/Stealthchanger`, xác minh `VORON_DEPLOY_DRY_RUN=1` PASS (render đủ 9 MCU kể cả `WGB1`/`WGB2`, giữ nguyên `SAVE_CONFIG`, 0 runtime patch/extra diff), backup `moonraker.conf.pre-stealthchanger`, chuyển `[update_manager Stealthchanger]` và xác minh Moonraker (`is_valid: true`, `pristine: true`, `klippy_state: ready`).
+
 ## In Progress
 
-- [ ] **Hoãn triển khai hạ tầng trên Pi vì máy đang in** (`Boxturtle_ABS_1h37m.gcode` trên `T4` lúc `17:54`) — chờ máy in hoàn tất và ở trạng thái `idle` để clone `Stealthchanger`, chạy `VORON_DEPLOY_DRY_RUN=1` và chuyển `[update_manager]` trên `moonraker.conf`.
-- [ ] Review & merge nhánh `feat/afc-phase-b-template` lên `main`.
+- [ ] Chuẩn bị bước tiếp theo cho **Phase A/B của BoxTurtle + AFC + Spoolman** (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` & `examples/afc-phase-b-l0/`).
 
 ## Pending Tasks (Ưu tiên cao)
 
-1. Chạy dry-run `install.sh` trên Pi và chuyển `[update_manager]` trên `~/printer_data/config/moonraker.conf` sang `Stealthchanger` (cần phê duyệt người vận hành).
-2. Thực hiện Phase A & B của `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` (xác minh tương thích commit `AFC-Klipper-Add-On` mới nhất và bench test 1 lane `L0 ↔ T0`).
-3. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
+1. Thực hiện Phase A & B của `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` (cài đặt `AFC-Klipper-Add-On` khi được phê duyệt và bench test 1 lane `L0 ↔ T0` có giám sát).
+2. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
 
@@ -66,5 +67,5 @@
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** Chưa triển khai thay đổi nào lên máy in production (`voron-local`).
-- **Verification Status:** Đã chạy `tests/validate_repo.py` trên máy phát triển (xem báo cáo cuối phiên). Chưa thực hiện hardware test nào (theo quy tắc chỉ đọc của giai đoạn tiếp nhận).
+- **Deployment Status:** Đã clone `~/Stealthchanger` trên `voron-local`, chạy `VORON_DEPLOY_DRY_RUN=1` PASS (chưa ghi đè `~/printer_data/config/*.cfg`), và đã chuyển `[update_manager Stealthchanger]` trong `moonraker.conf` (backup tại `moonraker.conf.pre-stealthchanger`). Klipper giữ nguyên `ready`.
+- **Verification Status:** `tests/validate_repo.py` PASS 5/5, `unittest` PASS 6/6, `VORON_DEPLOY_DRY_RUN=1` trên Pi PASS, Moonraker `/machine/update/status` báo `Stealthchanger` `is_valid: true`, `pristine: true`.

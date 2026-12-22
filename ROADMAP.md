@@ -4,7 +4,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P0 — Safety Critical & Deployment Blockers
 
-- [x] **P0-1: Cập nhật `render-identities.py` hỗ trợ `WGB1` và `WGB2`** (`KI-003` — đã hoàn thành trong repo kèm 6 unit tests PASS; chờ dry-run trên Pi).
+- [x] **P0-1: Cập nhật `render-identities.py` hỗ trợ `WGB1` và `WGB2`** (`KI-003` — đã hoàn thành, PASS 6/6 unit tests và PASS `VORON_DEPLOY_DRY_RUN=1` trên `voron-local` ngày `2026-12-22`).
 - [x] ~~**T1 dock verification**~~ (`KI-002` — Người vận hành xác nhận tọa độ trong `T1.cfg` đã chính xác ngày `2026-12-22`).
 - [ ] **P0-2 (Monitoring): Theo dõi ổn định kết nối CAN `EBB4` sau khi xử lý jack cắm lỏng** (`KI-001`)
   - Nguyên nhân đã xác định: jack cắm lỏng. Kiểm tra strain relief và giám sát `canbus_stats EBB4`.
@@ -14,9 +14,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 - [ ] **P1-1: Đồng bộ phiên bản firmware MCU trên mạng CAN** (`KI-004`)
   - Hiện tại host Klipper là `v0.14.0-17`, `wgb1`/`wgb2` là `v0.14.0-17`, trong khi `mcu`, `EBB2`, `EBB4` ở `v0.13.0-593`, `EBB0`/`EBB1` ở `v0.13.0-628`, `EBB3` ở `v0.13.0-636`.
   - Hành động: Lập kế hoạch flash đồng bộ qua Katapult theo từng bước, có backup và kiểm tra từng board khi máy rảnh.
-- [ ] **P1-2: Hoàn tất chuyển đổi nguồn chính sang repo `Stealthchanger`** (`KI-005`, `ADR-007`)
-  - Đã chốt chuyển hẳn từ `All-Config-Voron` sang `Stealthchanger`.
-  - Hành động: Cập nhật URL trong `config/scripts/update.sh` và `[update_manager]` trong `moonraker.conf` trên Pi khi được phê duyệt.
+- [x] **P1-2: Hoàn tất chuyển đổi nguồn chính sang repo `Stealthchanger`** (`KI-005`, `ADR-007` — đã clone `~/Stealthchanger` và chuyển `[update_manager Stealthchanger]` trên `voron-local`, xác minh `is_valid: true` ngày `2026-12-22`).
 - [ ] **P1-3: Đánh giá việc áp dụng hoặc loại bỏ `klipper-pty-client-gate.patch`** (`KI-006`)
   - Patch tồn tại trong `config/scripts/patches/` nhưng chưa được áp dụng vào `~/klipper/klippy/gcode.py` và chưa được tích hợp vào `install.sh`.
 

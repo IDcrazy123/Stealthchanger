@@ -124,10 +124,8 @@ AI Agent **TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ Ý**:
 ## 11. Các lỗi đã biết & Technical Debt
 
 Xem danh sách đầy đủ tại [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) và ưu tiên xử lý tại [`ROADMAP.md`](ROADMAP.md). Nổi bật:
-- `KI-003` (Resolved in Repo): `render-identities.py` đã hỗ trợ đủ 9 MCU (`WGB1`/`WGB2`), đã có unit test; chờ dry-run trên Pi.
 - `KI-001` (P1 - Monitoring): `EBB4` từng mất kết nối CAN (`2026-12-21`) do jack cắm lỏng — tiếp tục theo dõi ổn định.
 - `KI-004` (P1): Firmware MCU không đồng nhất (`v0.13.0-593/628/636` vs `v0.14.0-17`).
-- `KI-005` (P1): Đã chốt chuyển hẳn sang repo `Stealthchanger`; cần cập nhật `[update_manager]` trên `moonraker.conf` ở đợt triển khai tới.
 - `KI-007` (P2 — Mục tiêu hiện tại): Tích hợp BoxTurtle 5-lane (WGB V3) với **AFC** và **Spoolman**.
 
 ## 12. Hướng dẫn bàn giao phiên cho AI Agent (Session Handoff)
