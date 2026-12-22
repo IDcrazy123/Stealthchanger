@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/IDcrazy123/All-Config-Voron/archive/refs/heads/main.tar.gz}"
+ARCHIVE_URL="${ARCHIVE_URL:-https://github.com/IDcrazy123/Stealthchanger/archive/refs/heads/main.tar.gz}"
 TEMP_PARENT="${TMPDIR:-/tmp}"
 TEMP_PARENT="${TEMP_PARENT%/}"
-TEMP_ROOT="$(mktemp -d "${TEMP_PARENT}/all-config-voron.XXXXXX")"
+TEMP_ROOT="$(mktemp -d "${TEMP_PARENT}/stealthchanger.XXXXXX")"
 ARCHIVE_FILE="${TEMP_ROOT}/source.tar.gz"
 SOURCE_ROOT="${TEMP_ROOT}/source"
 
 cleanup() {
   case "${TEMP_ROOT}" in
-    "${TEMP_PARENT}"/all-config-voron.*) rm -rf -- "${TEMP_ROOT}" ;;
+    "${TEMP_PARENT}"/stealthchanger.*) rm -rf -- "${TEMP_ROOT}" ;;
     *) echo "WARNING: refusing unexpected temporary path: ${TEMP_ROOT}" >&2 ;;
   esac
 }

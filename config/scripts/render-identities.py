@@ -4,6 +4,9 @@
 The public checkout never contains a real CAN UUID. The installer uses the
 currently working printer configuration, or an explicitly supplied private
 JSON file, and writes the rendered values only into a temporary payload.
+
+Supports both single-MCU files (hardware.cfg, calibration-probe.cfg, T0..T4.cfg)
+and multi-MCU files (Printer-Setup/BoxTurtle/wgb5.cfg with [mcu wgb1] / [mcu wgb2]).
 """
 
 import argparse
@@ -12,10 +15,13 @@ from pathlib import Path
 import re
 
 
-UUID_RE = re.compile(r"(?im)^\s*canbus_uuid:\s*([0-9a-f]{12})\b")
+SECTION_RE = re.compile(r"^\s*\[([^\]]+)\]\s*$")
+UUID_LINE_RE = re.compile(r"(?i)^\s*canbus_uuid:\s*([0-9a-f]{12})\b")
 UUID_VALUE_RE = re.compile(r"(?i)^[0-9a-f]{12}$")
 PLACEHOLDER_RE = re.compile(r"@VORON_CAN_([A-Z0-9]+)@")
-FILES = {
+
+# Mapping: relative config path -> expected placeholder keys in file order
+FILES: dict[str, tuple[str, ...]] = {
     "Printer-Setup/hardware.cfg": ("MAIN",),
     "toolchanger/tools/T0.cfg": ("T0",),
     "toolchanger/tools/T1.cfg": ("T1",),
@@ -23,29 +29,56 @@ FILES = {
     "toolchanger/tools/T3.cfg": ("T3",),
     "toolchanger/tools/T4.cfg": ("T4",),
     "Printer-Setup/calibration-probe.cfg": ("CARTOGRAPHER",),
+    "Printer-Setup/BoxTurtle/wgb5.cfg": ("WGB1", "WGB2"),
 }
-LIVE_FILES = {
-    "MAIN": "Printer-Setup/hardware.cfg",
-    "CARTOGRAPHER": "Printer-Setup/calibration-probe.cfg",
-    **{f"T{n}": f"toolchanger/tools/T{n}.cfg" for n in range(5)},
+
+# Mapping: identity key -> (relative config path, Klipper [mcu ...] section header)
+LIVE_SOURCES: dict[str, tuple[str, str]] = {
+    "MAIN": ("Printer-Setup/hardware.cfg", "mcu"),
+    "CARTOGRAPHER": ("Printer-Setup/calibration-probe.cfg", "mcu cartographer"),
+    **{f"T{n}": (f"toolchanger/tools/T{n}.cfg", f"mcu EBB{n}") for n in range(5)},
+    "WGB1": ("Printer-Setup/BoxTurtle/wgb5.cfg", "mcu wgb1"),
+    "WGB2": ("Printer-Setup/BoxTurtle/wgb5.cfg", "mcu wgb2"),
 }
+
+
+def extract_section_uuids(path: Path) -> dict[str, str]:
+    """Parse a Klipper config file and map lowercase section headers to CAN UUIDs."""
+    uuids: dict[str, str] = {}
+    current_section: str | None = None
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        sec_match = SECTION_RE.match(line)
+        if sec_match:
+            current_section = sec_match.group(1).strip().lower()
+            continue
+        uuid_match = UUID_LINE_RE.match(line)
+        if uuid_match and current_section:
+            if current_section in uuids:
+                raise ValueError(
+                    f"Duplicate canbus_uuid in section [{current_section}] of {path}"
+                )
+            uuids[current_section] = uuid_match.group(1).lower()
+    return uuids
 
 
 def from_live(live: Path) -> dict[str, str]:
-    result = {}
-    for key, relative in LIVE_FILES.items():
-        path = live / relative
-        if not path.is_file():
+    result: dict[str, str] = {}
+    cache: dict[str, dict[str, str]] = {}
+    for key, (relative, section) in LIVE_SOURCES.items():
+        if relative not in cache:
+            path = live / relative
+            if not path.is_file():
+                raise ValueError(
+                    f"Missing machine-local {relative}; provide VORON_IDENTITIES_FILE "
+                    "for a first installation"
+                )
+            cache[relative] = extract_section_uuids(path)
+        sec_key = section.lower()
+        if sec_key not in cache[relative]:
             raise ValueError(
-                f"Missing machine-local {relative}; provide VORON_IDENTITIES_FILE "
-                "for a first installation"
+                f"Expected canbus_uuid in [{section}] of machine-local {relative}"
             )
-        found = UUID_RE.findall(path.read_text(encoding="utf-8-sig"))
-        if len(found) != 1:
-            raise ValueError(
-                f"Expected one configured CAN UUID in machine-local {relative}"
-            )
-        result[key] = found[0].lower()
+        result[key] = cache[relative][sec_key]
     return result
 
 
@@ -59,8 +92,9 @@ def from_file(path: Path) -> dict[str, str]:
 
 
 def validate(values: dict[str, str]) -> None:
-    if set(values) != set(LIVE_FILES):
-        raise ValueError("Machine identities require MAIN, CARTOGRAPHER, and T0 through T4")
+    if set(values) != set(LIVE_SOURCES):
+        expected = ", ".join(sorted(LIVE_SOURCES))
+        raise ValueError(f"Machine identities require exact keys: {expected}")
     if any(not isinstance(v, str) or not UUID_VALUE_RE.fullmatch(v) for v in values.values()):
         raise ValueError("Each CAN UUID must contain exactly 12 hexadecimal characters")
     if len({v.lower() for v in values.values()}) != len(values):
