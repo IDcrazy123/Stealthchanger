@@ -58,7 +58,7 @@ flowchart TD
 
 ## 4. Lọc nhiễu cảm biến hết sợi (3 lớp)
 
-- Lớp 1 (`T0..T4.cfg`): `debounce_delay: 0.5`, `event_delay: 0.5`, `pause_on_runout: False`.
+- Lớp 1 Mode A (`BoxTurtle/legacy-tool-sensors.cfg`): `debounce_delay: 0.5`, `event_delay: 0.5`, `pause_on_runout: False`.
 - Lớp 2: `runout_gcode` kích hoạt `delayed_gcode _FILTER_RUNOUT_T<n>` sau 0.5 s; `insert_gcode` hủy timer.
 - Lớp 3 (`_FILAMENT_RUNOUT_HANDLE`): Đọc lại trạng thái thực; chỉ gọi `_FILAMENT_RUNOUT_PAUSE` (park `X180 Y120 Z_MIN=30`) nếu `T == active_tool` và `print_stats.state == "printing"`. Tuyệt đối không pause vì đầu đang đậu trên dock.
 
@@ -79,3 +79,7 @@ flowchart TD
 - `filament-dryer.cfg`: `START_DRYER`, `STOP_DRYER`, `DRYER_STATUS`, `_DRYER_HANDOFF_TO_PRINT` (sấy sợi bằng bàn 1000W + `bed_fan`, có preset PLA/TPU/PETG/ABS/ASA/NYLON/PC).
 - `test-speed.cfg`: `TEST_SPEED`, `TEST_Z_SPEED` (kiểm tra mất bước XY/Z trong giới hạn `[printer]`).
 - `tool-temp-bench.cfg`: `MEASURE_TOOL_HEATUP`, `STOP_TOOL_HEATUP` (đo thời gian gia nhiệt hotend giữa 2 mức nhiệt).
+
+## Cảm biến theo chế độ (nhánh feature/afc-sensor-audit)
+
+Ba lớp lọc legacy chỉ áp dụng Mode A. Mode B giao sự kiện cho AFC. PRINT_START kiểm tra các tool có nhiệt độ yêu cầu dương. RESUME kiểm tra trước và sau chờ nhiệt, đọc lại extruder ở bước cuối. Thiếu object, thiếu trạng thái, disabled hoặc hết sợi đều chặn. T0 phụ chỉ purge khi xác nhận có sợi và có nhiệt độ purge. Xem KI-009.

@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-22
+
+- Sửa KI-009 và chặn in/tiếp tục khi thiếu xác nhận cảm biến tool. Bổ sung kiểm thử Jinja hai mode và đánh giá AFC/Spoolman. Chưa deploy.
+
+
 ### Added
 - Chuẩn hóa và đưa cấu hình 5-lane AFC vào `config/Printer-Setup/AFC/` (`AFC.cfg`, `AFC_Hardware.cfg`): bảng màu LED đồng bộ `bt-controls.cfg`, đảo cực tính `prep` (`^!wgb...`), ghép đúng `T0`–`T4` ↔ `lane0`–`lane4` (`force_assign_map: True`), nghiệm thu `BoxTurtle_1: READY` + `Toolchanger Ready` + 0 lỗi trên `voron-local`.
 - Thêm cấu hình Phase C 5-lane (`examples/afc-phase-c-5lane/AFC_Hardware_5Lane.cfg`) cho đầy đủ 5 lane `L0`–`L4` ↔ `T0`–`T4` (đã triển khai và xác minh `ready`, 0 lỗi trên `voron-local`).

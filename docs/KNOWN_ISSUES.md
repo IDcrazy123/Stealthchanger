@@ -68,17 +68,9 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ---
 
-### `KI-007` — BoxTurtle 5-lane mới hoàn thành phần cứng & chỉ thị, chưa có macro vận hành sợi
-- **Severity:** `P2 - Functional Incomplete`
-- **Symptoms:** Nút bấm `WGB_BTN_0..4` chỉ in thông báo `BT preview ... - no motion`; chưa có macro load/unload/eject/respooler tự động.
-- **Evidence:** `Printer-Setup/BoxTurtle/bt-controls.cfg`.
-- **Root Cause:** Đang ở giai đoạn commissioning phần cứng theo chủ đích.
-- **Affected Components:** `Printer-Setup/BoxTurtle/wgb5.cfg`, `bt-controls.cfg`.
-- **Workaround:** Cấp/thu sợi thủ công.
-- **Proposed Solution:** Phát triển từng bước theo Roadmap `P2-1`.
-- **Verification Status:** `VERIFIED`.
+### `KI-007` — AFC và Spoolman chưa nghiệm thu toàn tuyến (P2, BLOCKED)
 
----
+Mode A chỉ preview. Mode B có thể chạy PREP và LANE_UNLOAD. Còn thiếu PTFE, kiểm chứng bypass, runout, đồng bộ cuộn và lượng tiêu thụ. Xem [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
 
 ### `KI-008` — Lỗi chính tả tên bed mesh và cảnh báo `machine.device_power.off`
 - **Severity:** `P4 - Low`
@@ -88,3 +80,7 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
   3. `pressure_advance` đang bị comment trong cả 5 file `T0..T4.cfg`.
 - **Evidence:** `printer.cfg`, `moonraker.log`, `T0..T4.cfg`.
 - **Verification Status:** `VERIFIED`.
+
+### `KI-009` — RESUME bị từ chối dù đủ điều kiện (P1, VERIFIED trên template)
+
+Moonraker configfile của 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. Jinja không chia sẻ biến giữa các macro. Cả 10 ca hợp lệ bị từ chối trước sửa. Đã đọc lại toolhead.extruder sau chờ nhiệt trên nhánh local. Chưa triển khai. Không bỏ qua kiểm tra bằng RESUME_BASE. Nếu pause thật, giữ cơ chế bảo vệ và đánh giá trạng thái máy trước khi xử lý.

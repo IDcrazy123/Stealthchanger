@@ -1,6 +1,24 @@
 # Thiết kế Tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`)
 
-> **Trạng thái:** Tài liệu thiết kế kiến trúc (`DESIGN / PRE-IMPLEMENTATION`). **Chưa cài đặt AFC lên máy in `voron-local`.** Mọi bước cài đặt và kiểm thử phần cứng cần phê duyệt riêng từ người vận hành.
+## Đánh giá 2026-12-22 20:56 +07 (ưu tiên hơn thiết kế cũ)
+
+**VERIFIED** qua SSH và Moonraker chỉ đọc. Pi và GitHub cùng 4e74ba9. Các file AFC cfg, legacy và print-macros trên Pi khớp checkout Pi bằng cmp, include Mode A khớp. Klipper 9ef7a5b01, KTC e881fe4, Moonraker 73e8d79, AFC 790e74d. Khi in bằng extruder4, cả năm sensor enabled, T0/T2/T4 báo có sợi, T1/T3 báo trống. Đây là ảnh chụp trạng thái, chưa kiểm chứng cực tính hay vị trí cơ khí.
+
+- Mỗi EBB chỉ dùng một chủ xử lý sự kiện. T0/T2/T3 PB8, T1/T4 PB9, cùng pull-up ở hai mode. A dùng filament_sensor_Tn độc lập WGB. B dùng pin_tool_start tạo extruder_tool_start hoặc extruder1..4_tool_start (AFC_extruder.py và AFC_utils.add_filament_switch). Giữ đúng laneN → extruderN → tool TN, T0 dùng extruder. Không nạp đồng thời hai bộ. WGB prep/load và buffer không chứng minh sợi đã tới tool. Công tắc EBB cũng không đo chuyển động sợi.
+- AFC_lane.handle_toolhead_runout kiểm tra trạng thái in và on_shuttle(). Nếu upstream còn sợi, có thể báo đứt/kẹt và pause AFC. Không mặc định có debounce và park giống legacy. AFC_extruder._handle_toolhead_sensor_runout khi không có lane đã nạp cần enable_runout_in_bypass, mặc định False. Vì vậy không dựa vào Mode B để in cấp tay. Kiểm tra vị trí switch trước bánh răng theo giả định tool_start.
+- AFC.cfg tự PREP sau 3 giây. Nút Mode B có thể gọi LANE_UNLOAD khi prep hoặc load bật. Không chuyển mode để xem thử khi đường sợi chưa hoàn thiện. dist_hub 900 mm là giá trị cần đo lại.
+- Spoolman API 0.27.1 hoạt động, Moonraker comment [spoolman]. Không có ghi tiêu hao qua kết nối này trong Mode A. AFC_functions.handle_activate_extruder xóa cuộn active trước khi chọn theo lane đã nạp. Moonraker components/spoolman.py dùng một active ID. UNKNOWN nếu đổi tool qua KTC có luôn cập nhật đúng lúc. Có nguy cơ bỏ sót hoặc ghi sai cuộn. AFC mặc định ignore_spoolman_material_temps=False, cần đối chiếu nhiệt độ vật liệu trước khi dùng dữ liệu cuộn.
+
+### Nghiệm thu còn thiếu (UNVERIFIED, cần phê duyệt riêng)
+
+1. Sau job, ưu tiên sửa KI-009 riêng ở A. Theo DEPLOYMENT.md, dry-run, backup, đối chiếu diff trước ghi. Kiểm tra pause/resume hợp lệ, mất sợi trong khi chờ nhiệt và sai tool. Không bypass kiểm tra.
+2. Trước B, xác nhận PTFE, vị trí switch, chiều và khoảng cách từng lane. Thử có giám sát một lane trước. Đối chiếu prep/load, buffer và EBB khi nạp/rút. Kiểm tra tool đậu không pause, tool active hết sợi pause đúng một lần, đường sợi đứt sau WGB và trường hợp không có lane. Dừng nếu trạng thái không khớp.
+3. Khi được duyệt bật tích hợp, dùng hai ID khác nhau, đối chiếu /server/spoolman/status với tool và lane khi đổi T0 → T1 → T0, tháo tool, pause/resume, mất kết nối. So lượng trừ từng cuộn trước/sau với chiều dài đùn đã biết. Mở rộng đủ năm lane sau khi đạt.
+4. Rollback theo DEPLOYMENT.md từ backup đồng bộ printer.cfg, macro, moonraker.conf và trạng thái AFC.var tương ứng. Xác nhận Mode A duy nhất, không tự restart.
+
+Kiểm thử offline bằng python -m unittest discover -s tests (cần Jinja2). Test render đoạn kiểm tra nhiệt độ/sợi PRINT_START và hai helper RESUME, không mô phỏng sự kiện AFC hay cơ khí.
+
+## Thiết kế lịch sử (các bước cài đặt và TODO bên dưới có thể đã lỗi thời)
 
 ---
 

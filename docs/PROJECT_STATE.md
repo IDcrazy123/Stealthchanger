@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** `2026-12-22 18:16 +07:00`
-- **Current Stable Version:** `main @ e35dd0a` (`VERIFIED`, đã đồng bộ trên GitHub và Pi `~/Stealthchanger`)
-- **Current Git Branch / Commit:** `main`
+- **Last Updated:** 2026-12-22 20:57 +07:00
+- **Current Stable Version:** main @ 4e74ba9 (baseline đang in, có KI-009)
+- **Current Git Branch / Commit:** feature/afc-sensor-audit từ 4e74ba9, xem git log -1
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -13,7 +13,7 @@
   - Cartographer3D Plugin / FW: `1.11.0` / `CARTOGRAPHER V3 6.1.0` (`VERIFIED`)
   - Axiscope: `v1.1-35-g6aa6a89a` (`VERIFIED`)
   - ShakeTune: `v6.0.0-0-g354ee4be` (`VERIFIED`)
-  - `Stealthchanger` (trên Pi `~/Stealthchanger`): `v0.0.0-6-ge35dd0a2` (`pristine: true`, `is_valid: true`, `0` commits behind) (`VERIFIED`)
+  - Stealthchanger trên Pi 4e74ba9, AFC v1.3.0-8-g790e74d đã cài, không nạp trong Mode A.
 
 ## Hardware Status (`VERIFIED` 2026-12-22)
 
@@ -61,27 +61,29 @@
   - Xác nhận chiều quay motor DC N20 đúng trên cả 5 lane (`TEST LANE=lane0..4`).
   - `BoxTurtle_1: READY`, `Toolchanger StealthChanger: Toolchanger Ready`, `0 warnings`, `0 lỗi`.
 
-- [x] **Hoàn tất 100% hạ tầng phần mềm AFC + Spoolman & Cơ chế bật/tắt 1 chỗ (`2026-12-22 20:42`):**
+- [x] **Tách Mode A/B và cài phần mềm (20:42), chưa nghiệm thu end-to-end.**
   - Cập nhật `print-macros.cfg` hỗ trợ song song cả 2 chế độ cảm biến (`filament_sensor_T0..T4` và `extruder*_tool_start`).
   - Tách phần cứng BoxTurtle thành **Mode A (Legacy — đang BẬT để in ổn định)** (`wgb5-legacy.cfg` + `legacy-tool-sensors.cfg`) và **Mode B (AFC 5-Lane — tạm TẮT bằng comment trong `printer.cfg`)** (`Printer-Setup/AFC/AFC.cfg` + `AFC_Hardware.cfg`), kèm dispatcher nút bấm `_WGB_BTN_DISPATCH` / `_AFC_BTN_PRESS`.
   - Bảo vệ `AFC.var*` trong `install.sh` (`--exclude "*.var*"`) và `.gitignore`; thêm `[update_manager afc-klipper-add-on]` và tạm comment `[spoolman]` trong `moonraker.conf`.
   - Triển khai sạch lên `voron-local` bằng `install.sh` (Mode A active — sẵn sàng in ngay, không lỗi).
 
+- [x] Tái hiện KI-009, sửa cục bộ và kiểm thử hai bộ tên cảm biến T0–T4.
+
 ## In Progress
 
-- [ ] Chờ lắp hoàn thiện phần cứng ống PTFE cho cả 5 lane → bỏ comment Mode B trong `printer.cfg` + `[spoolman]` trong `moonraker.conf`, đo lại `dist_hub` thực tế và nghiệm thu Spoolman.
+- [ ] BLOCKED Mode B chờ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
 
 ## Pending Tasks (Ưu tiên cao)
 
-1. Thực hiện Phase A & B của `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` (cài đặt `AFC-Klipper-Add-On` khi được phê duyệt và bench test 1 lane `L0 ↔ T0` có giám sát).
+1. Ưu tiên KI-009 sau khi kết thúc job. Chỉ triển khai sau phê duyệt, giữ Mode A.
 2. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
 
-- Xem chi tiết tại [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) (`KI-001` đến `KI-008`).
-- **Blocker cho push GitHub:** `gh auth status` chưa đăng nhập trên máy Windows hiện tại; cần người vận hành xác nhận nội dung commit và thiết lập credential GitHub trước khi push.
+- Xem [KI-007 và KI-009](KNOWN_ISSUES.md).
+- Chưa phê duyệt push hoặc deploy.
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** Đã clone `~/Stealthchanger` trên `voron-local`, chạy `VORON_DEPLOY_DRY_RUN=1` PASS (chưa ghi đè `~/printer_data/config/*.cfg`), và đã chuyển `[update_manager Stealthchanger]` trong `moonraker.conf` (backup tại `moonraker.conf.pre-stealthchanger`). Klipper giữ nguyên `ready`.
-- **Verification Status:** `tests/validate_repo.py` PASS 5/5, `unittest` PASS 6/6, `VORON_DEPLOY_DRY_RUN=1` trên Pi PASS, Moonraker `/machine/update/status` báo `Stealthchanger` `is_valid: true`, `pristine: true`.
+- **Deployment Status:** VERIFIED GitHub HEAD và Pi 4e74ba9. Mode A đang in, [spoolman] tắt, API 0.27.1 hoạt động. Chưa deploy bản sửa.
+- **Verification Status:** validate_repo 5/5, unittest 9/9 (Jinja2 3.1.6). Chưa thử phần cứng hoặc dry-run triển khai phiên này.
