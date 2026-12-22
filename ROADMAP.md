@@ -4,9 +4,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P0 — Safety Critical & Deployment Blockers
 
-- [ ] **P0-1: Cập nhật `render-identities.py` hỗ trợ `WGB1` và `WGB2`** (`KI-003`)
-  - Bằng chứng: `wgb5.cfg` yêu cầu không công khai CAN UUID, nhưng `config/scripts/render-identities.py` mới chỉ hỗ trợ `MAIN`, `CARTOGRAPHER`, `T0..T4`.
-  - Hành động: Bổ sung `WGB1` và `WGB2` vào `FILES` và `LIVE_FILES` của `render-identities.py`, kèm unit test trước khi chạy `install.sh` lần tiếp theo.
+- [x] **P0-1: Cập nhật `render-identities.py` hỗ trợ `WGB1` và `WGB2`** (`KI-003` — đã hoàn thành trong repo kèm 6 unit tests PASS; chờ dry-run trên Pi).
 - [x] ~~**T1 dock verification**~~ (`KI-002` — Người vận hành xác nhận tọa độ trong `T1.cfg` đã chính xác ngày `2026-12-22`).
 - [ ] **P0-2 (Monitoring): Theo dõi ổn định kết nối CAN `EBB4` sau khi xử lý jack cắm lỏng** (`KI-001`)
   - Nguyên nhân đã xác định: jack cắm lỏng. Kiểm tra strain relief và giám sát `canbus_stats EBB4`.
@@ -25,9 +23,9 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 ## P2 — Functionality (Mục tiêu tích hợp chính hiện tại)
 
 - [ ] **P2-1 (Ưu tiên chính): Tích hợp BoxTurtle 5-lane (WGB V3) với AFC và Spoolman**
-  - Tài liệu tham khảo: [`docs/REFERENCES.md`](docs/REFERENCES.md) (WGB V3, AFC Project Docs, Spoolman).
-  - Hiện trạng: `wgb5.cfg` và `bt-controls.cfg` mới có định nghĩa phần cứng 5 lane (`wgb1`/`wgb2`), LED trạng thái và button preview.
-  - Hành động: Nghiên cứu tương thích giữa **AFC** (`afc-klipper-add-on`) với **KTC-Easy 5-toolhead** + **2x WGB V3** + **Spoolman** (gán spool theo lane/tool, load/unload/buffer sync, không xung đột với `tool_crash` và `filament_switch_sensor`).
+  - Tài liệu thiết kế: [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md) và [`docs/REFERENCES.md`](docs/REFERENCES.md).
+  - Hiện trạng: Đã hoàn thành thiết kế kiến trúc, phân tích 5 điểm xung đột và kế hoạch triển khai Phase A–D; Spoolman `v0.27.1` đã xác minh chạy thực tế tại `127.0.0.1:7912`.
+  - Bước kế tiếp: Chuyển sang Phase A/B (xác minh commit `AFC-Klipper-Add-On` và bench test 1 lane `L0 ↔ T0` có giám sát).
 - [ ] **P2-2: Nghiên cứu & đánh giá chuyên sâu migration KTC-Easy → BTC**
   - Tham khảo [`docs/MIGRATION_KTC_BTC.md`](docs/MIGRATION_KTC_BTC.md); chỉ thực hiện khi có đầy đủ tiêu chí tương thích Cartographer + `tool_crash` + 5-toolhead.
 

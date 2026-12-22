@@ -23,15 +23,18 @@ Script `config/scripts/install.sh` trên máy in thực hiện quy trình triể
 2. **Bảo vệ `SAVE_CONFIG` (`prepare_saved_config`):** Giữ nguyên byte-for-byte khối `SAVE_CONFIG` hiện tại (từ chối ghi đè trừ khi đặt `VORON_ALLOW_CALIBRATION_REPLACE=1`).
 3. **Kiểm tra symlink KTC-Easy:** Đảm bảo 6 symlink trong `toolchanger/readonly-configs/` tồn tại và hợp lệ.
 4. **Preflight runtime:** Kiểm tra `tool_crash.py` (đã vá hay có thể áp patch sạch `--fuzz=0`) và `touch_home_retry.py`.
-5. **Render CAN UUID trong staging tạm:** `render-identities.py` đọc CAN UUID từ cấu hình đang chạy trên máy (hoặc `VORON_IDENTITIES_FILE`) và thay thế placeholder trong `/tmp/voron-public-payload.*`.
-   > ⚠️ **Lưu ý quan trọng (`KI-003`):** `render-identities.py` hiện mới hỗ trợ `MAIN`, `CARTOGRAPHER`, `T0..T4` — **CHƯA hỗ trợ `WGB1`/`WGB2`** trong `wgb5.cfg`. Cần cập nhật `render-identities.py` trước khi chạy `install.sh` với bản `wgb5.cfg` đã sanitize!
+5. **Render CAN UUID trong staging tạm:** `render-identities.py` đọc CAN UUID theo từng section `[mcu ...]` từ cấu hình đang chạy trên máy (hoặc `VORON_IDENTITIES_FILE`) và thay thế đủ **9 placeholder** (`MAIN`, `CARTOGRAPHER`, `T0..T4`, `WGB1`, `WGB2`) trong `/tmp/voron-public-payload.*` (đã xác minh bằng unit test `tests/test_render_identities.py`).
 6. **Backup trước khi ghi:** Sao lưu toàn bộ `~/printer_data/config/` vào `~/printer_data/config_backups/config-install-YYYYMMDD-HHMMSS-XXXXXX/` (kèm `runtime/` nếu có vá `tool_crash.py` hoặc cập nhật `touch_home_retry.py`).
 7. **Rsync không dùng `--delete`:** Bảo toàn file cục bộ, `Generated-Data/`, `moonraker.conf` và `readonly-configs/`.
 8. **Không tự restart:** Yêu cầu người vận hành review diff rồi mới restart Klipper/Moonraker khi máy rảnh.
 
 ## 3. Quy trình chuẩn trước khi triển khai (Pre-Deployment Checklist)
 
-1. Chạy `python tests/validate_repo.py` trên máy phát triển — phải PASS 100%.
+1. Chạy kiểm thử tĩnh và unit test trên máy phát triển — phải PASS 100%:
+   ```bash
+   python tests/validate_repo.py
+   python -m unittest discover -s tests -v
+   ```
 2. Kiểm tra trạng thái máy in qua Moonraker (`/printer/info`, `/printer/objects/query?print_stats&toolchanger&pause_resume`): máy phải `ready`, không in, không pause, không sấy.
 3. Chạy thử dry-run trên Pi:
    ```bash
@@ -39,6 +42,14 @@ Script `config/scripts/install.sh` trên máy in thực hiện quy trình triể
    ```
 4. Báo cáo danh sách file thay đổi, phân tích rủi ro và **xin phê duyệt của người vận hành**.
 5. Chỉ chạy triển khai thật và restart dịch vụ sau khi được phê duyệt.
+
+### Chuyển đổi `[update_manager]` trên Pi từ `All-Config-Voron` sang `Stealthchanger` (`ADR-007`)
+Do `install.sh` cố ý exclude `moonraker.conf` để bảo vệ thiết lập mạng cục bộ, việc chuyển nguồn cập nhật trên Pi cần thực hiện **có phê duyệt riêng** khi máy rảnh:
+1. Sao lưu `~/printer_data/config/moonraker.conf` thành `moonraker.conf.pre-stealthchanger`.
+2. Clone `https://github.com/IDcrazy123/Stealthchanger.git` về `~/Stealthchanger` trên Pi.
+3. Thay khối `[update_manager All-Config-Voron]` trong `~/printer_data/config/moonraker.conf` bằng khối `[update_manager Stealthchanger]` (xem mẫu trong `config/moonraker.conf`).
+4. Chạy `VORON_DEPLOY_DRY_RUN=1 bash ~/Stealthchanger/config/scripts/install.sh` để kiểm tra dry-run.
+5. Restart `moonraker` khi máy rảnh và xác minh `/machine/update/status` nhận diện `Stealthchanger` hợp lệ.
 
 ## 4. Quy trình Backup & Rollback
 

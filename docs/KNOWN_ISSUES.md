@@ -26,15 +26,12 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ---
 
-### `KI-003` — `render-identities.py` chưa hỗ trợ CAN UUID cho `wgb1` và `wgb2`
-- **Severity:** `P0 - High (Deployment Blocker)`
-- **Symptoms:** Nếu chạy `install.sh` từ repo công khai đã thay placeholder `@VORON_CAN_WGB1@` / `@VORON_CAN_WGB2@` trong `wgb5.cfg`, `render-identities.py` sẽ không render 2 UUID này, dẫn đến Klipper lỗi khởi động.
-- **Evidence:** `config/scripts/render-identities.py` chỉ khai báo `MAIN`, `CARTOGRAPHER`, `T0..T4` trong `FILES` và `LIVE_FILES`, trong khi `config/Printer-Setup/BoxTurtle/wgb5.cfg` ghi rõ `Render WGB1/WGB2 locally. Never publish the machine's CAN identities.`
-- **Root Cause:** `wgb5.cfg` được thêm sau nhưng chưa cập nhật `render-identities.py`.
-- **Affected Components:** `config/scripts/render-identities.py`, `config/Printer-Setup/BoxTurtle/wgb5.cfg`, `config/scripts/install.sh`.
-- **Workaround:** Không dùng `install.sh` từ repo này lên máy in cho đến khi cập nhật `render-identities.py`.
-- **Proposed Solution:** Bổ sung `WGB1` và `WGB2` (từ `Printer-Setup/BoxTurtle/wgb5.cfg`) vào `render-identities.py` kèm unit test.
-- **Verification Status:** `VERIFIED`.
+### `KI-003` — `render-identities.py` hỗ trợ CAN UUID cho `wgb1` và `wgb2` (`FIXED IN REPO — PENDING DEPLOY`)
+- **Severity:** `Resolved in Repo (P0 cleared)`
+- **Symptoms:** Trước đây `render-identities.py` chỉ hỗ trợ 7 MCU (`MAIN`, `CARTOGRAPHER`, `T0..T4`), chưa hỗ trợ `WGB1`/`WGB2` trong `wgb5.cfg`.
+- **Evidence:** Đã cập nhật `config/scripts/render-identities.py` phân tích theo section `[mcu ...]` cho đủ 9 MCU (`MAIN`, `CARTOGRAPHER`, `T0..T4`, `WGB1`, `WGB2`) và xác minh bằng 6 unit tests trong `tests/test_render_identities.py`.
+- **Affected Components:** `config/scripts/render-identities.py`, `config/Printer-Setup/BoxTurtle/wgb5.cfg`, `tests/test_render_identities.py`.
+- **Verification Status:** `VERIFIED` (unit test & roundtrip template PASS; chờ dry-run thực tế trên Pi khi được phê duyệt).
 
 ---
 

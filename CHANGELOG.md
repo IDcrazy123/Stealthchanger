@@ -5,6 +5,14 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 ## [Unreleased]
 
 ### Added
+- Tạo `docs/REFERENCES.md` tổng hợp toàn bộ nguồn tham khảo và hệ sinh thái dự án.
+- Tạo `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` thiết kế kiến trúc tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman 5-lane `hub: direct` kèm phân tích 5 điểm xung đột và kế hoạch Phase A–D.
+- Thêm bộ unit test `tests/test_render_identities.py` (6 test cases) kiểm tra render/roundtrip đủ 9 MCU bao gồm `WGB1`/`WGB2`.
+
+### Changed
+- Cập nhật `config/scripts/render-identities.py` hỗ trợ multi-MCU (`[mcu wgb1]`, `[mcu wgb2]` trong `wgb5.cfg`) — xử lý `KI-003`.
+- Cập nhật `config/scripts/update.sh` và mẫu `config/moonraker.conf` trỏ về repository `IDcrazy123/Stealthchanger` (`ADR-007`).
+- Cập nhật `docs/DEPLOYMENT.md`, `docs/KNOWN_ISSUES.md`, `docs/PROJECT_STATE.md`, `ROADMAP.md` và `AGENTS.md`.
 - Khởi tạo repository `Stealthchanger` với cấu trúc chuẩn hóa cho AI Agent và bảo trì dài hạn.
 - Sao lưu baseline cấu hình thực tế tại thời điểm tiếp nhận (`2026-12-22`) vào thư mục cục bộ `backups/baseline-20261222/` (gitignored, kèm `CHECKSUMS.sha256`).
 - Đưa bản cấu hình đã làm sạch CAN UUID và tách `SAVE_CONFIG` vào `config/`.

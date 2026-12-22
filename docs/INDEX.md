@@ -15,4 +15,5 @@ Tài liệu chỉ dẫn trung tâm là [`../AGENTS.md`](../AGENTS.md). Dưới �
 | [`KNOWN_ISSUES.md`](KNOWN_ISSUES.md) | Sổ đăng ký lỗi đã biết và nợ kỹ thuật kèm bằng chứng và trạng thái xác minh | Khi điều tra bug hoặc lên kế hoạch sửa lỗi |
 | [`DECISIONS.md`](DECISIONS.md) | Nhật ký quyết định kiến trúc (ADR) — lý do chọn giải pháp và đánh đổi | Trước khi đề xuất thay đổi kiến trúc hoặc refactor |
 | [`MIGRATION_KTC_BTC.md`](MIGRATION_KTC_BTC.md) | Phân tích so sánh KTC-Easy vs BTC Toolchanger và kế hoạch chuyển đổi nghiên cứu | Khi đánh giá hoặc lập kế hoạch chuyển sang BTC |
+| [`BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md) | Thiết kế kiến trúc tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman 5-lane direct-to-toolhead | **Bắt buộc đọc khi triển khai BoxTurtle/AFC/Spoolman** |
 | [`REFERENCES.md`](REFERENCES.md) | Tổng hợp toàn bộ nguồn tham khảo, upstream repos (WGB, AFC, Spoolman, Cartographer, KTC, Lineux...) | Khi tra cứu tài liệu gốc hoặc tích hợp module mới |

@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** `2026-12-22 17:02 +07:00`
+- **Last Updated:** `2026-12-22 17:35 +07:00`
 - **Current Stable Version:** `Baseline Onboarding (2026-12-22)` (`VERIFIED`)
-- **Current Git Branch / Commit:** `chore/onboarding-baseline` (đã được người vận hành phê duyệt push lên GitHub)
+- **Current Git Branch / Commit:** `feat/deploy-infra-and-afc-design` (sẵn sàng review/push sau khi chạy test)
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy) và chuyển hẳn quản lý nguồn về repo `Stealthchanger`.
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -29,7 +29,7 @@
 
 - **Dịch vụ đang chạy:** `klipper`, `moonraker`, `KlipperScreen`, `crowsnest`, `nginx`.
 - **Dịch vụ không chạy:** `sonar` (`inactive/dead`).
-- **Dịch vụ cần xác minh unit quản lý:** `Spoolman` (được cấu hình `http://127.0.0.1:7912` trong `moonraker.conf`, chưa thấy system unit — `UNKNOWN` chạy theo user service hay manual).
+- **Dịch vụ Spoolman:** `VERIFIED` — **Spoolman `v0.27.1` (`ff8efd5`)** đang chạy tại `http://127.0.0.1:7912` (SQLite `/home/voron/.local/share/spoolman`).
 - **Custom runtime đã cài trên Pi:**
   - `~/klipper/klippy/extras/touch_home_retry.py` (`VERIFIED`, khớp với `config/scripts/klippy_extras/touch_home_retry.py`).
   - `~/klipper/klippy/extras/tool_crash.py` (`VERIFIED`, đã áp dụng `tool_crash-active-tool-validation.patch`).
@@ -42,14 +42,17 @@
 - [x] Chuẩn bị bản cấu hình làm sạch CAN UUID / `SAVE_CONFIG` trong `config/`.
 - [x] Xây dựng `AGENTS.md`, `README.md`, `ROADMAP.md`, `CHANGELOG.md`, `manifests/dependencies.json`, toàn bộ `docs/*.md` và `tests/validate_repo.py`.
 
+- [x] Cập nhật hạ tầng triển khai cho repo `Stealthchanger`: sửa `render-identities.py` hỗ trợ đủ 9 MCU (`WGB1`/`WGB2`), viết `tests/test_render_identities.py` (6/6 PASS), cập nhật `config/scripts/update.sh` và `config/moonraker.conf`.
+- [x] Xây dựng tài liệu thiết kế kiến trúc tích hợp BoxTurtle + AFC + Spoolman tại `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`.
+
 ## In Progress
 
-- [ ] Đẩy nhánh `chore/onboarding-baseline` lên GitHub `https://github.com/IDcrazy123/Stealthchanger` (đã được phê duyệt).
+- [ ] Chờ người vận hành phê duyệt merge/push nhánh `feat/deploy-infra-and-afc-design` lên `main` và phê duyệt bước tiếp theo trên Pi (dry-run `install.sh` + chuyển `[update_manager]` sang `Stealthchanger` / bắt đầu Phase A-B của AFC).
 
 ## Pending Tasks (Ưu tiên cao)
 
-1. Bổ sung `WGB1`/`WGB2` vào `config/scripts/render-identities.py` (`KI-003`) và cập nhật URL `Stealthchanger` trong `config/scripts/update.sh` + kế hoạch chuyển `[update_manager]` trên `moonraker.conf` (`KI-005`).
-2. Thiết kế kiến trúc tích hợp **BoxTurtle (WGB V3) + AFC + Spoolman** cho 5 lane `L0`–`L4` ↔ `T0`–`T4` (xem [`REFERENCES.md`](REFERENCES.md)).
+1. Chạy dry-run `install.sh` trên Pi và chuyển `[update_manager]` trên `~/printer_data/config/moonraker.conf` sang `Stealthchanger` (cần phê duyệt người vận hành).
+2. Thực hiện Phase A & B của `docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` (xác minh tương thích commit `AFC-Klipper-Add-On` mới nhất và bench test 1 lane `L0 ↔ T0`).
 3. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
