@@ -4,27 +4,25 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ---
 
-### `KI-001` — Mất kết nối CAN với `mcu 'EBB4'` gây shutdown
-- **Severity:** `P0 - Critical`
+### `KI-001` — Mất kết nối CAN với `mcu 'EBB4'` gây shutdown (Đã xác định nguyên nhân)
+- **Severity:** `P1 - Monitoring` (hạ từ P0 sau khi xác định nguyên nhân vật lý)
 - **Symptoms:** Máy in shutdown đột ngột trong quá trình vận hành.
 - **Evidence:** `~/printer_data/logs/klippy.log.2026-12-21` ghi nhận `Lost communication with MCU 'EBB4'` và `gcode.CommandError: mcu 'EBB4': No communication with MCU`.
-- **Root Cause:** `UNKNOWN` (nghi ngờ vật lý cáp umbilical/đầu nối CAN/nguồn 24V của EBB4 hoặc nhiễu CAN bus).
+- **Root Cause:** **Jack cắm trên cáp EBB4 bị lỏng** (được người vận hành chẩn đoán & xác nhận ngày `2026-12-22`).
 - **Affected Components:** `mcu EBB4`, `T4`, mạng `can0`.
-- **Workaround:** Theo dõi `can0` error counters và `canbus_stats EBB4`; tránh chạy không giám sát với `T4` cho đến khi kiểm tra cáp.
-- **Proposed Solution:** Kiểm tra vật lý cáp umbilical EBB4, đầu nối, điện trở 120 Ohm và log thống kê CAN khi di chuyển trục.
-- **Verification Status:** `VERIFIED` (lỗi có thật trong log; nguyên nhân gốc `UNKNOWN`).
+- **Workaround:** Kiểm tra chắc chắn đầu jack cắm CAN/nguồn EBB4 và cố định strain relief.
+- **Proposed Solution:** Cố định lại đầu nối/strain relief trên umbilical `EBB4`, theo dõi `canbus_stats EBB4` và `ip -s link show can0` trong các bản in tới.
+- **Verification Status:** `VERIFIED` (nguyên nhân đã được người vận hành xác nhận; tiếp tục theo dõi ổn định).
 
 ---
 
-### `KI-002` — Tọa độ dock `T1` chưa được xác nhận lại sau bảo trì phần cứng
-- **Severity:** `P0 - Critical`
-- **Symptoms:** Rủi ro va chạm hoặc trượt dock khi lấy/trả `T1`.
-- **Evidence:** `toolchanger/tools/T1.cfg` dòng 129–130 ghi chú: `# Operator-reported approximate dock location after hardware maintenance. Verify pickup/dropoff with an attendant before printing with T1.`
-- **Root Cause:** Tọa độ `params_park_x: 102, params_park_y: 0, params_park_z: 330` mới là giá trị ước lượng sau bảo trì.
+### `KI-002` — Tọa độ dock `T1` sau bảo trì phần cứng (`RESOLVED`)
+- **Severity:** `Resolved`
+- **Symptoms:** Ghi chú cũ trong `T1.cfg` nhắc xác minh tọa độ dock `T1` (`102, 0, 330`).
+- **Evidence:** Người vận hành xác nhận ngày `2026-12-22` rằng tọa độ trong `T1.cfg` (`params_park_x: 102, params_park_y: 0, params_park_z: 330`) **là tọa độ chính xác**.
 - **Affected Components:** `toolchanger/tools/T1.cfg`.
-- **Workaround:** Không in với `T1` nếu chưa kiểm tra lấy/trả có giám sát.
-- **Proposed Solution:** Chạy `TOOL_ALIGN_START` → `TOOL_ALIGN_TEST` → `TOOL_ALIGN_DONE` cho `T1` dưới sự giám sát trực tiếp.
-- **Verification Status:** `VERIFIED` (ghi nhận từ config; cần người vận hành xác nhận đã test thực tế chưa).
+- **Proposed Solution:** Có thể bỏ comment cảnh báo cũ trong `T1.cfg` ở lần cập nhật config kế tiếp (không thay đổi số tọa độ).
+- **Verification Status:** `VERIFIED` (đã xác nhận chính xác bởi người vận hành).
 
 ---
 
@@ -63,7 +61,7 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 - **Root Cause:** Đang trong quá trình chuyển tiếp/chuẩn hóa sang repository `Stealthchanger`.
 - **Affected Components:** `moonraker.conf`, quy trình deployment.
 - **Workaround:** Luôn kiểm tra trạng thái thực tế trên Pi trước mọi thay đổi.
-- **Proposed Solution:** Người vận hành quyết định nguồn chính duy nhất và cập nhật `moonraker.conf` khi sẵn sàng.
+- **Proposed Solution:** Người vận hành đã chốt (`2026-12-22`, xem `ADR-007`) **chuyển hẳn sang sử dụng repo `Stealthchanger`**. Cần cập nhật `[update_manager]` trong `moonraker.conf` trên Pi và `config/scripts/update.sh` (URL archive) ở đợt triển khai được phê duyệt kế tiếp.
 - **Verification Status:** `VERIFIED`.
 
 ---

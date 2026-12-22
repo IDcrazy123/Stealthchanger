@@ -63,3 +63,14 @@ Ghi nhận các quyết định thiết kế quan trọng đã xác minh từ c�
 - **Selected Solution:** Thay toàn bộ CAN UUID trong `config/` bằng placeholder `@VORON_CAN_*@`, tách `SAVE_CONFIG` khỏi `config/printer.cfg`, lưu bản gốc nguyên vẹn vào `backups/baseline-20261222/` (đã thêm vào `.gitignore`).
 - **Reason:** Bảo vệ định danh phần cứng và ngăn ghi đè nhầm dữ liệu hiệu chuẩn máy cục bộ.
 - **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-007` — Chuyển hẳn sang repository `Stealthchanger` và định hướng tích hợp BoxTurtle + AFC + Spoolman
+- **Date:** `2026-12-22`
+- **Context:** Trước đây máy in đồng bộ từ `All-Config-Voron`. Hệ thống hiện đã lắp đặt 2 mạch WGB V3 cho BoxTurtle 5-lane và cấu hình sẵn Spoolman.
+- **Selected Solution:**
+  1. Chuyển hẳn sang `https://github.com/IDcrazy123/Stealthchanger` làm repository nguồn chân lý duy nhất.
+  2. Tập trung mục tiêu phát triển hiện tại vào tích hợp **BoxTurtle (WGB V3) + AFC + Spoolman** cho 5 toolhead `T0`–`T4`.
+- **Impact:** Cần cập nhật `moonraker.conf` trên Pi (thay `[update_manager All-Config-Voron]`), `config/scripts/update.sh`, và `config/scripts/render-identities.py` (hỗ trợ `WGB1`/`WGB2`) trước khi triển khai tự động.
+- **Status:** `ACCEPTED (VERIFIED)`

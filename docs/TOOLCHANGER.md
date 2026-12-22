@@ -9,7 +9,7 @@ Tài liệu phân tích chi tiết cơ chế StealthChanger đang chạy trên *
 | Tool | Extruder | Dock `park_x` | Dock `park_y` | Dock `park_z` | `gcode_x_offset` | `gcode_y_offset` | `gcode_z_offset` | Standby Temp | Trạng thái |
 |---|---|---|---|---|---|---|---|---|---|
 | `T0` | `extruder` | `30.70` | `0` | `333` | `0.000` (ref) | `0.000` (ref) | `0.000` (ref) | `150 °C` | `VERIFIED` |
-| `T1` | `extruder1` | `102` | `0` | `330` | `-0.149` | `+0.199` | `-0.33175` | `150 °C` | ⚠️ Dock cần xác minh sau bảo trì (`KI-002`) |
+| `T1` | `extruder1` | `102` | `0` | `330` | `-0.149` | `+0.199` | `-0.33175` | `150 °C` | `VERIFIED` (xác nhận chính xác 2026-12-22) |
 | `T2` | `extruder2` | `175` | `0` | `331` | `+1.075` | `-0.110` | `-0.2232` | `150 °C` | `VERIFIED` |
 | `T3` | `extruder3` | `247` | `0.5` | `331` | `+0.063` | `+0.719` | `-0.30455` | `150 °C` | `VERIFIED` |
 | `T4` | `extruder4` | `319.5` | `0.5` | `332` | `-0.137` | `+0.633` | `-0.1580` | `150 °C` | `VERIFIED` |

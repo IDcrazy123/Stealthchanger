@@ -59,6 +59,7 @@ Stealthchanger/
 - **Chẩn đoán sự cố máy in:** [`docs/TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md).
 - **Triển khai / Backup / Rollback:** [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 - **Nghiên cứu chuyển đổi KTC → BTC:** [`docs/MIGRATION_KTC_BTC.md`](docs/MIGRATION_KTC_BTC.md).
+- **Nguồn tham khảo & Tích hợp BoxTurtle/AFC/Spoolman:** [`docs/REFERENCES.md`](docs/REFERENCES.md).
 
 ## 5. Luồng hoạt động & Quan hệ giữa Macro, Module và Service
 
@@ -123,11 +124,11 @@ AI Agent **TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ Ý**:
 ## 11. Các lỗi đã biết & Technical Debt
 
 Xem danh sách đầy đủ tại [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) và ưu tiên xử lý tại [`ROADMAP.md`](ROADMAP.md). Nổi bật:
-- `KI-001` (P0): `EBB4` từng mất kết nối CAN gây shutdown (`2026-12-21`).
-- `KI-002` (P0): Dock `T1` cần xác minh thực tế sau bảo trì.
 - `KI-003` (P0): `render-identities.py` chưa hỗ trợ `WGB1`/`WGB2` — **chặn triển khai `install.sh` với `wgb5.cfg` đã sanitize cho tới khi sửa**.
+- `KI-001` (P1 - Monitoring): `EBB4` từng mất kết nối CAN (`2026-12-21`) do jack cắm lỏng — tiếp tục theo dõi ổn định.
 - `KI-004` (P1): Firmware MCU không đồng nhất (`v0.13.0-593/628/636` vs `v0.14.0-17`).
-- `KI-007` (P2): BoxTurtle 5-lane mới ở chế độ preview, chưa có macro vận hành sợi.
+- `KI-005` (P1): Đã chốt chuyển hẳn sang repo `Stealthchanger`; cần cập nhật `[update_manager]` trên `moonraker.conf` ở đợt triển khai tới.
+- `KI-007` (P2 — Mục tiêu hiện tại): Tích hợp BoxTurtle 5-lane (WGB V3) với **AFC** và **Spoolman**.
 
 ## 12. Hướng dẫn bàn giao phiên cho AI Agent (Session Handoff)
 
