@@ -51,9 +51,11 @@
 - [x] Merge và push `feat/afc-phase-b-template` lên `origin/main` (`e35dd0a`).
 - [x] Triển khai hạ tầng `Stealthchanger` trên Pi `voron-local`: clone `~/Stealthchanger`, xác minh `VORON_DEPLOY_DRY_RUN=1` PASS (render đủ 9 MCU kể cả `WGB1`/`WGB2`, giữ nguyên `SAVE_CONFIG`, 0 runtime patch/extra diff), backup `moonraker.conf.pre-stealthchanger`, chuyển `[update_manager Stealthchanger]` và xác minh Moonraker (`is_valid: true`, `pristine: true`, `klippy_state: ready`).
 
+- [x] **Bước 0–2 + Cấp 3.1 Phase B (1 lane `L0 ↔ T0`) trên `voron-local` (`2026-12-22`):** Backup toàn phần (`~/printer_data/config_backups/pre-afc-phase-b-20261222/`), clone `AFC-Klipper-Add-On` (`790e74d`), symlink 34 file extras, nạp `AFC.cfg` + `AFC_Hardware_PhaseB_L0.cfg` (đã xác minh thực tế: `tool: tool T0`, `pwm: True` + `hardware_pwm: False`, `hub: direct` trên `lane0`), restart Klipper đạt `state: ready`, 0 warnings, toàn bộ object `AFC` + `AFC_Toolchanger StealthChanger` + `toolchanger` hoạt động song song.
+
 ## In Progress
 
-- [ ] Chuẩn bị bước tiếp theo cho **Phase A/B của BoxTurtle + AFC + Spoolman** (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md` & `examples/afc-phase-b-l0/`).
+- [ ] Sẵn sàng chuyển sang **Cấp 3.2–3.5 Phase B** (test công tắc/LED khô, test chiều quay BMG & N20, đo `tool_stn`, test buffer sync nóng và Spoolman trên `L0 ↔ T0` có người giám sát).
 
 ## Pending Tasks (Ưu tiên cao)
 
