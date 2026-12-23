@@ -6,6 +6,8 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ### 2026-12-23
 
+- Bổ sung hướng dẫn phân biệt CI của push và pull request. Theo dõi kiểm thử mở và cập nhật PR tại [PR nháp #1](https://github.com/IDcrazy123/Stealthchanger/pull/1).
+
 - Thêm GitHub Actions CI cho push và pull request. Tách hai job kiểm tra cấu hình và chạy toàn bộ unittest trên Python 3.11. Ghim phiên bản dependency trong tests/requirements.txt.
 
 - Đóng KI-010 và KI-011. Dừng và tắt tự khởi động riêng voron-spool.service, giữ Spoolman hoạt động. Không phát sinh thêm 404 định kỳ trong cửa sổ kiểm tra. Đồng bộ main và checkout Pi qua c53b3e6, giữ nguyên Mode A.
