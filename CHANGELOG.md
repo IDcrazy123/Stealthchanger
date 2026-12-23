@@ -30,6 +30,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 - Thêm bộ unit test `tests/test_render_identities.py` (6 test cases) kiểm tra render/roundtrip đủ 9 MCU bao gồm `WGB1`/`WGB2`.
 
 ### Changed
+- Tổng duyệt toàn dự án ngày `2026-12-23`: cập nhật các ghi chú lệch pha trong `AGENTS.md` (`KI-005` đã đóng, bổ sung `KI-009`), làm mới mốc xác minh phần cứng/CAN/lưu trữ trong `docs/PROJECT_STATE.md` (không thay đổi production).
 - Cập nhật `config/Printer-Setup/print-macros.cfg` hỗ trợ dual-sensor (`filament_sensor_T0..T4` và `extruder*_tool_start`).
 - Tách cấu hình BoxTurtle thành cơ chế chuyển đổi 1 chỗ trong `config/printer.cfg` (Mode A Legacy để in ổn định vs Mode B AFC 5-Lane), bổ sung `_WGB_BTN_DISPATCH` / `_AFC_BTN_PRESS`, thêm `--exclude "*.var*"` vào `install.sh`, thêm `[update_manager afc-klipper-add-on]` và tạm comment `[spoolman]` trong `moonraker.conf`.
 - Cập nhật `config/scripts/render-identities.py` hỗ trợ multi-MCU (`[mcu wgb1]`, `[mcu wgb2]` trong `wgb5.cfg`) — xử lý `KI-003`.

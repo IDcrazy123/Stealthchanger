@@ -15,7 +15,7 @@
 - **Thực tế trên máy in (`voron-local`)** là chân lý cho trạng thái vận hành hiện tại, giá trị hiệu chuẩn (`SAVE_CONFIG`), CAN UUID và phiên bản firmware/dependency.
 - **Repository GitHub (`Stealthchanger`)** là chân lý cho mã nguồn phát triển, tài liệu, kiểm thử tĩnh và lịch sử thay đổi có kiểm soát.
 - **Không bao giờ mặc định GitHub và máy in giống nhau.** Trước mọi nhiệm vụ thay đổi cấu hình, phải đối chiếu phiên bản và diff giữa máy in (`~/printer_data/config/`) với repository.
-- **Lưu ý vận hành (`KI-005`):** Moonraker trên Pi hiện vẫn có `[update_manager All-Config-Voron]` — cần xác nhận với người vận hành trước khi đổi nguồn cập nhật.
+- **Lưu ý vận hành (`KI-005` đã đóng):** Moonraker trên Pi đã chuyển hẳn sang `[update_manager Stealthchanger]` và `[update_manager afc-klipper-add-on]`. Luôn đối chiếu `~/Stealthchanger` trên Pi với `origin/main` trước khi deploy.
 
 ## 3. Kiến trúc & Môi trường (Architecture & Environment)
 
@@ -124,9 +124,10 @@ AI Agent **TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ Ý**:
 ## 11. Các lỗi đã biết & Technical Debt
 
 Xem danh sách đầy đủ tại [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) và ưu tiên xử lý tại [`ROADMAP.md`](ROADMAP.md). Nổi bật:
-- `KI-001` (P1 - Monitoring): `EBB4` từng mất kết nối CAN (`2026-12-21`) do jack cắm lỏng — tiếp tục theo dõi ổn định.
+- `KI-001` (P1 - Monitoring): `EBB4` từng mất kết nối CAN (`2026-12-21`) do jack cắm lỏng — tiếp tục theo dõi ổn định (`2026-12-23`: 7.29M RX packets, 0 errors khi đang in `T4`).
 - `KI-004` (P1): Firmware MCU không đồng nhất (`v0.13.0-593/628/636` vs `v0.14.0-17`).
-- `KI-007` (P2 — Mục tiêu hiện tại): Tích hợp BoxTurtle 5-lane (WGB V3) với **AFC** và **Spoolman**.
+- `KI-009` (P1): Bản sửa `_RESUME_FINALIZE` đã nạp lên Pi (`749c1f1`) và PASS unittest, nhưng **chưa nghiệm thu `PAUSE`/`RESUME` trên máy thật**.
+- `KI-007` (P2 - BLOCKED phần cứng): Phần mềm AFC + Mode A/B + dual-sensor đã hoàn tất, chờ lắp đủ 5 ống PTFE để đo `dist_hub`/`tool_stn` và nghiệm thu toàn tuyến Mode B + Spoolman.
 
 ## 12. Hướng dẫn bàn giao phiên cho AI Agent (Session Handoff)
 

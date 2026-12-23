@@ -2,8 +2,8 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:14 +07:00
-- **Current Stable Version:** main, mốc đồng bộ cấu hình c53b3e6 (Mode A, có bản sửa KI-009).
+- **Last Updated:** 2026-12-23 20:30 +07:00
+- **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
 - **Current Git Branch / Commit:** main. Dùng git rev-parse HEAD để lấy commit tài liệu mới nhất.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
@@ -15,10 +15,11 @@
   - ShakeTune: `v6.0.0-0-g354ee4be` (`VERIFIED`)
   - Stealthchanger trên Pi đã đồng bộ main qua c53b3e6. AFC v1.3.0-8-g790e74d đã cài, không nạp trong Mode A.
 
-## Hardware Status (`VERIFIED` 2026-12-22)
+## Hardware Status (`VERIFIED` 2026-12-23 20:28)
 
-- **Máy in:** Voron 2.4 350 mm CoreXY, 5 toolhead StealthChanger (`T0`–`T4`), trạng thái `ready` (`klippy_connected: true`).
-- **Mạng CAN (`can0` @ 1 Mbps, `gs_usb`):** Đang UP, `ERROR-ACTIVE`, 0 bus error/dropped tại thời điểm khảo sát.
+- **Máy in:** Voron 2.4 350 mm CoreXY, 5 toolhead StealthChanger (`T0`–`T4`), trạng thái `ready` (`klippy_connected: true`), đang in `Boxturtle_ABS_25m56s.gcode` trên `T4` (`KTC=ready`).
+- **Mạng CAN (`can0` @ 1 Mbps, `gs_usb`):** Đang UP, `ERROR-ACTIVE`, `7,298,337` RX / `4,497,710` TX packets, `0` bus-errors/dropped/missed.
+- **Lưu trữ:** 29 GiB, còn trống `8.9 GiB` (67% đã dùng), 8 thư mục trong `~/printer_data/config_backups/`.
 - **9 MCU đang kết nối:** `mcu` (Manta M8P V2.0), `EBB0`–`EBB4` (EBB36 V1.2), `cartographer` (V3 CAN), `wgb1` & `wgb2` (WGB V3 BoxTurtle).
 - **Cảnh báo phần cứng cần lưu ý:**
   - `EBB4` từng mất kết nối CAN vào `2026-12-21` — người vận hành đã chẩn đoán do **jack cắm lỏng** (`KI-001`, tiếp tục theo dõi).
@@ -80,6 +81,7 @@
 - [x] 20:09–20:10 +07 ngày 23/12. KI-010 và KI-011 RESOLVED. Đã dừng, tắt tự khởi động user unit voron-spool.service, giữ spoolman.service active/enabled. Không có thêm 404 trên endpoint spool_id trong 61 giây sau khi dừng. Fast-forward main trên Windows, GitHub và Pi tới c53b3e6. Xem [bằng chứng và rollback](KNOWN_ISSUES.md).
 
 - [x] P4-1 — [CI](../.github/workflows/ci.yml) chạy trên push và pull_request. VERIFIED [push 363330d](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816) đạt hai job độc lập trên Ubuntu 24.04, Python 3.11. Chưa chạy sự kiện PR thực tế. Xem [hướng dẫn chạy local](../README.md#kiểm-thử-tự-động). Chỉ đọc repository, không dùng thông tin đăng nhập Pi, không triển khai. Phiên CI không cập nhật checkout Pi hoặc cấu hình Mode A.
+- [x] **Tổng duyệt toàn dự án (`2026-12-23 20:28 +07`, read-only production):** Xác nhận `validate_repo.py` 5/5 PASS, `unittest` 17/17 PASS; Pi đang in `Boxturtle_ABS_25m56s.gcode` trên `T4` ổn định (0 CAN error sau 7.29M RX packets, 0 Klipper/Moonraker warnings, 0 `EBB4` disconnect); cập nhật thông tin lệch pha tại `AGENTS.md` (`KI-005`/`KI-009`) và tổng hợp danh sách hạng mục chưa hoàn thiện.
 
 ## In Progress
 
