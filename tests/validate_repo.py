@@ -4,7 +4,7 @@
 Checks:
 1. Python syntax check (py_compile) for all .py files in config/ and tests/.
 2. JSON syntax check for manifests/.
-3. Klipper config [include ...] resolution starting from config/printer.cfg.
+3. Klipper config [include ...] resolution and exclusive BoxTurtle profile selection.
 4. Secret / sensitive data scan (real CAN UUIDs, SAVE_CONFIG block, private keys, tokens).
 5. Duplicate section detection within single config files.
 
@@ -96,6 +96,19 @@ def check_config_includes() -> list[str]:
         errors.append("Missing config/printer.cfg")
     else:
         walk(printer_cfg)
+        setup = CONFIG_ROOT / "Printer-Setup"
+        common = setup / "BoxTurtle/wgb5.cfg"
+        legacy = {setup / "BoxTurtle" / name for name in (
+            "wgb5-legacy.cfg", "legacy-tool-sensors.cfg", "bt-controls.cfg"
+        )}
+        afc = {setup / "AFC" / name for name in ("AFC.cfg", "AFC_Hardware.cfg")}
+        active = visited & (legacy | afc)
+        if common not in visited or active not in (legacy, afc):
+            errors.append(
+                "BoxTurtle requires wgb5.cfg and exactly one complete profile "
+                "(legacy or AFC). Active profile files: "
+                + ", ".join(sorted(path.name for path in active))
+            )
     return errors
 
 

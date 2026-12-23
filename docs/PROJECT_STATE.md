@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 19:44 +07:00
+- **Last Updated:** 2026-12-23 20:05 +07:00
 - **Current Stable Version:** main @ 4e74ba9 (baseline Mode A, có KI-009)
 - **Current Git Branch / Commit:** feature/afc-sensor-audit từ 4e74ba9, xem git log -1
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -53,7 +53,7 @@
 
 - [x] **Bước 0–2 + Cấp 3.1 Phase B (1 lane `L0 ↔ T0`) trên `voron-local` (`2026-12-22`):** Backup toàn phần (`~/printer_data/config_backups/pre-afc-phase-b-20261222/`), clone `AFC-Klipper-Add-On` (`790e74d`), symlink 34 file extras, nạp `AFC.cfg` + `AFC_Hardware_PhaseB_L0.cfg` (đã xác minh thực tế: `tool: tool T0`, `pwm: True` + `hardware_pwm: False`, `hub: direct` trên `lane0`), restart Klipper đạt `state: ready`, 0 warnings, toàn bộ object `AFC` + `AFC_Toolchanger StealthChanger` + `toolchanger` hoạt động song song.
 
-- [x] **Tổng nghiệm thu AFC 5-Lane trong `Printer-Setup/AFC/` (`2026-12-22 19:24`):**
+- [x] **Kiểm tra cấu hình, LED và chiều N20 AFC 5-Lane trong `Printer-Setup/AFC/` (`2026-12-22 19:24`):**
   - Chuyển toàn bộ cấu hình AFC vào `Printer-Setup/AFC/` (`AFC.cfg`, `AFC_Hardware.cfg`, `AFC.var.*`).
   - Chuẩn hóa màu & độ sáng LED theo `bt-controls.cfg` (`0.24–0.32` bình thường, `0.50` lỗi, xanh dương dịu `0,0,0.30` rỗng).
   - Sửa cực tính 5 công tắc `prep:` thành `^!wgb...` (khớp thực tế: `lane0/1/2/4` = `EMPTY READY FOR SPOOL`, `lane3` = `LOCKED AND LOADED`).
@@ -75,6 +75,8 @@
 
 - [x] 19:43 +07 ngày 23/12, job hoàn thành, hàng đợi trống, heater target 0 và nhiệt độ dưới 40°C. Đối chiếu ba file với 749c1f1 và printer.cfg với backup đạt. POST /printer/restart đúng một lần trả ok. Moonraker xác nhận _RESUME_FINALIZE đọc extruder và PRINT_START mới, 0 cảnh báo, không AFC. Đã xóa lịch.
 
+- [x] Tổng duyệt 23/12 lúc 20:03 +07. VERIFIED ready/standby, không cảnh báo Klipper, 9 MCU khớp manifest, 5 cảm biến legacy bật, AFC không nạp. Ba file khớp 749c1f1 và nội dung lệnh PRINT_START, _RESUME_AFTER_TOOL_CHECK, _RESUME_FINALIZE khớp runtime sau khi bỏ comment/khoảng trắng. Cập nhật manifest hai user unit Spoolman. Không thay đổi production.
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
@@ -82,14 +84,16 @@
 ## Pending Tasks (Ưu tiên cao)
 
 1. KI-009 đã nạp. Chờ nghiệm thu pause/resume thực tế khi được phê duyệt riêng.
-2. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
+2. KI-011 tránh ghi đè bản đang chạy từ main 4e74ba9. KI-010 xử lý bridge gọi API 404 sau phê duyệt. Xem [danh sách lỗi](KNOWN_ISSUES.md).
+3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
+4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
 
-- Xem [KI-007 và KI-009](KNOWN_ISSUES.md).
+- Xem [KI-007 và KI-009 đến KI-011](KNOWN_ISSUES.md).
 - Đã duyệt deploy Mode A, chưa duyệt push, kích hoạt AFC hoặc thử phần cứng.
 
 ## Deployment & Verification Status
 
 - **Deployment Status:** VERIFIED GitHub HEAD và checkout ~/Stealthchanger trên Pi vẫn 4e74ba9. Ba file live trên đĩa khớp 749c1f1. Runtime ready/standby với macro mới, 5 sensor legacy enabled, AFC không nạp, [spoolman] tắt. Tránh chạy lại install.sh từ checkout cũ vì sẽ ghi đè bản sửa.
-- **Verification Status:** validate_repo 5/5, unittest 15/15 trên cả Jinja2 2.11.3 và 3.1.6. Dry-run PASS, cmp và rsync checksum xác nhận chỉ 3 file thay đổi. Chưa kiểm thử phần cứng.
+- **Verification Status:** validate_repo 5/5, unittest 17/17 gồm kiểm tra chọn duy nhất một profile BoxTurtle. Dry-run phiên deploy trước PASS, cmp và rsync checksum xác nhận chỉ 3 file thay đổi. Chưa kiểm thử phần cứng.

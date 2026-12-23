@@ -22,7 +22,8 @@
     "crowsnest": "active (running)",
     "nginx": "active (running)",
     "sonar": "inactive (dead)",
-    "spoolman": "http://127.0.0.1:7912 (configured in moonraker.conf; systemd unit not under system bus)"
+    "spoolman": "0.27.1, http://127.0.0.1:7912, systemd --user spoolman.service active/enabled, Moonraker component disabled",
+    "voron-spool": "systemd --user voron-spool.service active/enabled, ~/Spoolman/tool_spool.py, Moonraker endpoint returns 404 (KI-010)"
   },
   "upstream_repositories": [
     {
@@ -125,13 +126,30 @@
       "notes": "Service currently inactive"
     },
     {
+      "name": "Stealthchanger",
+      "path_on_pi": "/home/voron/Stealthchanger",
+      "remote_url": "https://github.com/IDcrazy123/Stealthchanger.git",
+      "branch": "main",
+      "commit": "4e74ba9cc3b92b52102ab711cd9a8f17d0e6f3f4",
+      "notes": "Checkout on 2026-12-23. Three deployed config files from 749c1f1 differ (KI-011)."
+    },
+    {
+      "name": "AFC-Klipper-Add-On",
+      "path_on_pi": "/home/voron/AFC-Klipper-Add-On",
+      "remote_url": "https://github.com/ArmoredTurtle/AFC-Klipper-Add-On.git",
+      "branch": "main",
+      "version": "v1.3.0-8-g790e74d",
+      "commit": "790e74d4567e351c1716b7f1f723348e22287546",
+      "notes": "Installed, not loaded in Mode A (2026-12-23)"
+    },
+    {
       "name": "All-Config-Voron",
       "path_on_pi": "/home/voron/All-Config-Voron",
       "remote_url": "https://github.com/IDcrazy123/All-Config-Voron.git",
       "branch": "main",
       "version": "v0.0.0-23-gc088c09d",
       "commit": "c088c09d9f0d14caa0d7ad402620afdeda2b3807",
-      "notes": "Previous config repo managed by Moonraker update_manager (2 commits behind remote)"
+      "notes": "Historical baseline only. Superseded by Stealthchanger (KI-005)."
     }
   ],
   "python_packages_and_standalone_extras": [

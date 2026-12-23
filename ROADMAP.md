@@ -11,6 +11,9 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P1 — Stability (Ổn định hệ thống)
 
+- [ ] **P1-4** Đồng bộ nguồn deploy sau review và phê duyệt push, tránh khôi phục macro cũ (KI-011).
+- [ ] **P1-5** Nghiệm thu KI-009 trên máy thật khi được duyệt, gồm resume hợp lệ, sai tool và mất sợi trong lúc chờ nhiệt.
+
 - [ ] **P1-1: Đồng bộ phiên bản firmware MCU trên mạng CAN** (`KI-004`)
   - Hiện tại host Klipper là `v0.14.0-17`, `wgb1`/`wgb2` là `v0.14.0-17`, trong khi `mcu`, `EBB2`, `EBB4` ở `v0.13.0-593`, `EBB0`/`EBB1` ở `v0.13.0-628`, `EBB3` ở `v0.13.0-636`.
   - Hành động: Lập kế hoạch flash đồng bộ qua Katapult theo từng bước, có backup và kiểm tra từng board khi máy rảnh.
@@ -23,7 +26,8 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 - [ ] **P2-1 (Ưu tiên chính): Tích hợp BoxTurtle 5-lane (WGB V3) với AFC và Spoolman**
   - Tài liệu thiết kế: [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md) và [`docs/REFERENCES.md`](docs/REFERENCES.md).
   - Hiện trạng: Đã hoàn thành thiết kế kiến trúc, phân tích 5 điểm xung đột và kế hoạch triển khai Phase A–D; Spoolman `v0.27.1` đã xác minh chạy thực tế tại `127.0.0.1:7912`.
-  - Bước kế tiếp: Chuyển sang Phase A/B (xác minh commit `AFC-Klipper-Add-On` và bench test 1 lane `L0 ↔ T0` có giám sát).
+  - AFC 790e74d đã cài. Giữ Mode A khi thiếu PTFE. Chờ hoàn thiện đường sợi, đo từng lane, nghiệm thu L0/T0 trước khi mở rộng. Xem KI-007.
+- [ ] **P2-3** Xử lý bridge KTC gọi API 404, kiểm tra lại log và quyền chọn cuộn trước Mode B (KI-010).
 - [ ] **P2-2: Nghiên cứu & đánh giá chuyên sâu migration KTC-Easy → BTC**
   - Tham khảo [`docs/MIGRATION_KTC_BTC.md`](docs/MIGRATION_KTC_BTC.md); chỉ thực hiện khi có đầy đủ tiêu chí tương thích Cartographer + `tool_crash` + 5-toolhead.
 
@@ -38,4 +42,4 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 - [ ] **P4-1: Tích hợp CI (GitHub Actions) chạy `tests/validate_repo.py` trên mỗi PR.**
 - [ ] **P4-2: Xử lý cảnh báo `machine.device_power.off` trong `moonraker.log` nếu có thiết bị nguồn thông minh hoặc tắt gọi API power từ client.**
-- [ ] **P4-3: Kiểm tra trạng thái dịch vụ `Spoolman` và ghi nhận unit quản lý vào manifest.**
+- [x] **P4-3: Kiểm tra trạng thái dịch vụ `Spoolman` và ghi nhận unit quản lý vào manifest.**

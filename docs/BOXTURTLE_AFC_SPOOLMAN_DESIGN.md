@@ -1,5 +1,11 @@
 # Thiết kế Tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`)
 
+## Tổng duyệt 23/12 lúc 20:03 +07
+
+Mode A đang chạy. Hai file B từ 749c1f1 đã có trên đĩa và chưa được Klipper nạp. PTFE chưa đủ theo xác nhận của người vận hành. Các kết quả commissioning trước đây chỉ áp dụng phần đã thử. Chưa xác nhận lại đường sợi nào từ đầu đến cuối.
+
+**Điều kiện chuyển chế độ** — xem [KI-010 và KI-011](KNOWN_ISSUES.md). Dịch vụ kho spoolman.service hoạt động độc lập. Bridge KTC voron-spool.service đang gọi endpoint 404. Trước khi dùng AFC quản lý active spool, phải xử lý vòng lặp bridge và xác nhận một nguồn chọn ID. Chỉ kiểm tra bằng GET và log cho đến khi được phép thay đổi dịch vụ. Khi nghiệm thu, đối chiếu /server/spoolman/spool_id với spool_id của lane và lượng tiêu hao, không chỉ kiểm tra kết nối API.
+
 ## 2026-12-23 — Profile B trên nhánh local
 
 **VERIFIED bằng đọc mã AFC 790e74d và render offline. UNVERIFIED trên phần cứng.** Pi 4e74ba9 dùng A, standby. GitHub HEAD trùng Pi. Các file AFC trên Pi khớp checkout Pi. wgb5.cfg chỉ khác hai giá trị nhận dạng đã render. Không có thay đổi Pi. Nội dung sau thay thế các mô tả cũ về cấu hình B trên nhánh local.

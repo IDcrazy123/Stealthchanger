@@ -1,6 +1,6 @@
 # Danh sách lỗi đã biết & Technical Debt (`docs/KNOWN_ISSUES.md`)
 
-Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ cấu hình, mã nguồn và log ngày `2026-12-22`.
+Mốc khảo sát 22–23/12/2026. Đối chiếu trạng thái triển khai mới nhất trong PROJECT_STATE.md.
 
 ---
 
@@ -84,3 +84,14 @@ Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Đã ghi cấ
 ### `KI-009` — RESUME bị từ chối dù đủ điều kiện (P1, VERIFIED trên template)
 
 Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 lúc 19:43, Moonraker xác nhận đã nạp khai báo mới từ 749c1f1. Chưa thử pause/resume trên máy thật. Không bỏ qua kiểm tra bằng RESUME_BASE.
+
+### `KI-010` — Bridge KTC gọi endpoint Spoolman chưa bật (P2, VERIFIED)
+
+- 20:03 +07 ngày 23/12, Spoolman 0.27.1 trả lời API riêng. Moonraker không nạp component spoolman, GET /server/spoolman/spool_id trả 404. Đếm 31.052 dòng 404 GET/POST trên đường dẫn này trong moonraker.log hiện có, không phải số lần từ đầu phiên. Cặp yêu cầu localhost lặp khoảng 3,2 giây. Không có bằng chứng ghi thành công hoặc mất dữ liệu.
+- Hai user unit spoolman.service và voron-spool.service đều active/enabled. ~/Spoolman/tool_spool.py đọc active ID, khi lỗi thử xóa ID rồi ngủ 3 giây. Mẫu log khớp mã. Khi thấy AFC lúc bắt đầu watch(), script thoát SystemExit với thông báo lỗi, unit đặt Restart=on-failure. Nguy cơ khởi động lặp trong Mode B, chưa thử.
+- Đề xuất sau phê duyệt riêng khi rảnh, dừng thử riêng bridge voron-spool.service, giữ spoolman.service. Đối chiếu số 404 mới trước/sau và trạng thái Klipper. Nếu đúng nguyên nhân, quyết định tắt tự khởi động bridge khi không có tích hợp. Khôi phục trạng thái unit ban đầu nếu cần rollback. Không bật [spoolman] chỉ để hết lỗi. Không chạy đồng thời hai cơ chế chọn cuộn.
+
+### `KI-011` — Nguồn deploy cũ hơn cấu hình đang chạy (P1, VERIFIED)
+
+- GitHub main và ~/Stealthchanger ở 4e74ba9. print-macros.cfg và hai file AFC trên đĩa khớp 749c1f1. scripts/update.sh mặc định tải main. Cài lại từ nguồn cũ có thể đưa KI-009 trở lại dù update_manager báo hợp lệ.
+- Giữ Mode A, không deploy lại từ nguồn cũ. Sau review và phê duyệt push, đồng bộ nhánh đã kiểm thử. Xác nhận nội dung ba file bằng checksum và dry-run từ nguồn dự kiến triển khai trước khi đóng mục này.

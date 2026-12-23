@@ -6,6 +6,8 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ### 2026-12-23
 
+- Tổng duyệt chỉ đọc, cập nhật manifest, roadmap và hồ sơ bàn giao. Ghi nhận bridge KTC lặp 404 (KI-010) và nguồn deploy cũ (KI-011). Validator kiểm tra cây include để từ chối profile BoxTurtle thiếu hoặc trộn A/B.
+
 - Đã triển khai ba file từ 749c1f1 và nạp bản sửa RESUME bằng một Klipper RESTART khi máy nguội, giữ Mode A. Kiểm tra runtime đạt, chưa thử pause/resume thực tế.
 
 - AFC Mode B (local) kiểm soát PREP, PRINT_START và nút nhả, bật runout khi bypass, thêm BT_AFC_STATUS và kiểm thử hai phiên bản Jinja. Mode A vẫn được chọn.
