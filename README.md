@@ -39,6 +39,8 @@ Stealthchanger/
 
 [GitHub Actions CI](https://github.com/IDcrazy123/Stealthchanger/actions/workflows/ci.yml) chạy hai job độc lập trên Ubuntu 24.04 và Python 3.11 khi push hoặc mở, mở lại hay cập nhật mã trong pull request. Xem [workflow](.github/workflows/ci.yml) và mở job bị lỗi để đọc kết quả từng bước.
 
+Khi đẩy commit lên nhánh có PR đang mở, GitHub có thể tạo hai lần chạy CI cho cùng một commit. Trong Actions, lọc theo sự kiện `pull_request` và đối chiếu mã commit mới nhất của PR để phân biệt với lần chạy `push`. Kiểm tra cả hai job `Validate repository` và `Unit tests`.
+
 Để chạy lại trên máy phát triển, dùng môi trường Python riêng đặt ngoài repository vì validator quét toàn bộ thư mục dự án.
 
 ```sh
