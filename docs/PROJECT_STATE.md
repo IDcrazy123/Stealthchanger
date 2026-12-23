@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 17:23 +07:00
+- **Last Updated:** 2026-12-23 19:44 +07:00
 - **Current Stable Version:** main @ 4e74ba9 (baseline Mode A, có KI-009)
 - **Current Git Branch / Commit:** feature/afc-sensor-audit từ 4e74ba9, xem git log -1
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -73,13 +73,15 @@
 
 - [x] 17:21 +07 ngày 23/12, triển khai 3 file từ 749c1f1 qua staging Git độc lập, giữ Mode A. Backup và quy trình đối chiếu trong [DEPLOYMENT](DEPLOYMENT.md).
 
+- [x] 19:43 +07 ngày 23/12, job hoàn thành, hàng đợi trống, heater target 0 và nhiệt độ dưới 40°C. Đối chiếu ba file với 749c1f1 và printer.cfg với backup đạt. POST /printer/restart đúng một lần trả ok. Moonraker xác nhận _RESUME_FINALIZE đọc extruder và PRINT_START mới, 0 cảnh báo, không AFC. Đã xóa lịch.
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
 
 ## Pending Tasks (Ưu tiên cao)
 
-1. KI-009 đã ghi lên đĩa. Người vận hành duyệt một Klipper RESTART khi rảnh. Job mới bắt đầu trước lệnh nên kiểm tra đã chặn, chưa gửi. Lịch Codex trên máy Windows kiểm tra mỗi 15 phút đến 05:22 +07 ngày 24/12, không gửi lặp. Kiểm tra lịch và macro đang nạp trước thao tác khác.
+1. KI-009 đã nạp. Chờ nghiệm thu pause/resume thực tế khi được phê duyệt riêng.
 2. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
@@ -89,5 +91,5 @@
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** VERIFIED GitHub HEAD và checkout ~/Stealthchanger trên Pi vẫn 4e74ba9. Ba file live trên đĩa khớp 749c1f1. Runtime đang in với macro cũ, 5 sensor legacy, AFC không nạp, [spoolman] tắt. Tránh chạy lại install.sh từ checkout cũ vì sẽ ghi đè bản sửa.
+- **Deployment Status:** VERIFIED GitHub HEAD và checkout ~/Stealthchanger trên Pi vẫn 4e74ba9. Ba file live trên đĩa khớp 749c1f1. Runtime ready/standby với macro mới, 5 sensor legacy enabled, AFC không nạp, [spoolman] tắt. Tránh chạy lại install.sh từ checkout cũ vì sẽ ghi đè bản sửa.
 - **Verification Status:** validate_repo 5/5, unittest 15/15 trên cả Jinja2 2.11.3 và 3.1.6. Dry-run PASS, cmp và rsync checksum xác nhận chỉ 3 file thay đổi. Chưa kiểm thử phần cứng.

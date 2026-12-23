@@ -83,4 +83,4 @@ Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Đã ghi cấ
 
 ### `KI-009` — RESUME bị từ chối dù đủ điều kiện (P1, VERIFIED trên template)
 
-Moonraker configfile của 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. Jinja không chia sẻ biến giữa các macro. Cả 10 ca hợp lệ bị từ chối trước sửa. Đã đọc lại toolhead.extruder sau chờ nhiệt trên nhánh local. Đã ghi bản sửa lên Pi 23/12 lúc 17:21. PENDING nạp lại khi máy rảnh, runtime lúc job mới bắt đầu vẫn dùng macro cũ. Không bỏ qua kiểm tra bằng RESUME_BASE. Nếu pause thật, giữ cơ chế bảo vệ và đánh giá trạng thái máy trước khi xử lý.
+Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 lúc 19:43, Moonraker xác nhận đã nạp khai báo mới từ 749c1f1. Chưa thử pause/resume trên máy thật. Không bỏ qua kiểm tra bằng RESUME_BASE.

@@ -6,7 +6,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ### 2026-12-23
 
-- Ghi ba file cấu hình từ 749c1f1 lên Pi ở Mode A. Đã backup và xác minh checksum. Job mới chặn RESTART trước khi gửi, KI-009 đang chờ nạp.
+- Đã triển khai ba file từ 749c1f1 và nạp bản sửa RESUME bằng một Klipper RESTART khi máy nguội, giữ Mode A. Kiểm tra runtime đạt, chưa thử pause/resume thực tế.
 
 - AFC Mode B (local) kiểm soát PREP, PRINT_START và nút nhả, bật runout khi bypass, thêm BT_AFC_STATUS và kiểm thử hai phiên bản Jinja. Mode A vẫn được chọn.
 
