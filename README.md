@@ -35,6 +35,20 @@ Stealthchanger/
 └── tests/                    # Bộ kiểm thử tĩnh (Python, config includes, macro duplicates, secret scan)
 ```
 
+## Kiểm thử tự động
+
+[GitHub Actions CI](https://github.com/IDcrazy123/Stealthchanger/actions/workflows/ci.yml) chạy hai job độc lập trên Ubuntu 24.04 và Python 3.11 khi push hoặc mở, mở lại hay cập nhật mã trong pull request. Xem [workflow](.github/workflows/ci.yml) và mở job bị lỗi để đọc kết quả từng bước.
+
+Để chạy lại trên máy phát triển, dùng môi trường Python riêng đặt ngoài repository vì validator quét toàn bộ thư mục dự án.
+
+```sh
+python tests/validate_repo.py
+python -m pip install -r tests/requirements.txt
+python -m unittest discover -s tests -v
+```
+
+CI kiểm tra mã và cấu hình offline, không triển khai lên Pi. Chuyển động, nhiệt và cảm biến vật lý vẫn cần nghiệm thu riêng.
+
 ## Tài liệu chính
 
 - [`AGENTS.md`](AGENTS.md) — Quy tắc bắt buộc, quy trình phát triển, an toàn và bàn giao phiên.
