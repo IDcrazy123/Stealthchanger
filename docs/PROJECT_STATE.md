@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:14 +07:00
+- **Last Updated:** 2026-12-23 20:23 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình c53b3e6 (Mode A, có bản sửa KI-009).
 - **Current Git Branch / Commit:** main. Dùng git rev-parse HEAD để lấy commit tài liệu mới nhất.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -79,7 +79,7 @@
 
 - [x] 20:09–20:10 +07 ngày 23/12. KI-010 và KI-011 RESOLVED. Đã dừng, tắt tự khởi động user unit voron-spool.service, giữ spoolman.service active/enabled. Không có thêm 404 trên endpoint spool_id trong 61 giây sau khi dừng. Fast-forward main trên Windows, GitHub và Pi tới c53b3e6. Xem [bằng chứng và rollback](KNOWN_ISSUES.md).
 
-- [x] P4-1 — [CI](../.github/workflows/ci.yml) chạy trên push và pull_request. VERIFIED [push 363330d](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816) đạt hai job độc lập trên Ubuntu 24.04, Python 3.11. Chưa chạy sự kiện PR thực tế. Xem [hướng dẫn chạy local](../README.md#kiểm-thử-tự-động). Chỉ đọc repository, không dùng thông tin đăng nhập Pi, không triển khai. Phiên CI không cập nhật checkout Pi hoặc cấu hình Mode A.
+- [x] P4-1 — [CI](../.github/workflows/ci.yml) chạy trên push và pull_request. VERIFIED [push 363330d](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816) đạt hai job độc lập trên Ubuntu 24.04, Python 3.11. VERIFIED khi mở [PR nháp #1](https://github.com/IDcrazy123/Stealthchanger/pull/1), [lần chạy pull_request trên aff8b95](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51342831365) đạt cả hai job. Đối chiếu kết quả khi cập nhật cùng nhánh trong mô tả PR #1. Xem [hướng dẫn chạy local](../README.md#kiểm-thử-tự-động). Chỉ đọc repository, không dùng thông tin đăng nhập Pi, không triển khai. Phiên CI không cập nhật checkout Pi hoặc cấu hình Mode A.
 
 ## In Progress
 
