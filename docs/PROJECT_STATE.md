@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:30 +07:00
+- **Last Updated:** 2026-12-23 20:31 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
-- **Current Git Branch / Commit:** main. Dùng git rev-parse HEAD để lấy commit tài liệu mới nhất.
+- **Current Git Branch / Commit:** fix/afc-print-interlocks, thay đổi AFC tại 27e23b1 trên nền 53c6718. Checkout Pi 79e89ef cùng nội dung config/ với 9767e08.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -83,6 +83,8 @@
 - [x] P4-1 — [CI](../.github/workflows/ci.yml) chạy trên push và pull_request. VERIFIED [push 363330d](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816) đạt hai job độc lập trên Ubuntu 24.04, Python 3.11. Chưa chạy sự kiện PR thực tế. Xem [hướng dẫn chạy local](../README.md#kiểm-thử-tự-động). Chỉ đọc repository, không dùng thông tin đăng nhập Pi, không triển khai. Phiên CI không cập nhật checkout Pi hoặc cấu hình Mode A.
 - [x] **Tổng duyệt toàn dự án (`2026-12-23 20:28 +07`, read-only production):** Xác nhận `validate_repo.py` 5/5 PASS, `unittest` 17/17 PASS; Pi đang in `Boxturtle_ABS_25m56s.gcode` trên `T4` ổn định (0 CAN error sau 7.29M RX packets, 0 Klipper/Moonraker warnings, 0 `EBB4` disconnect); cập nhật thông tin lệch pha tại `AGENTS.md` (`KI-005`/`KI-009`) và tổng hợp danh sách hạng mục chưa hoàn thiện.
 
+- [x] Kiểm tra chỉ đọc khi T4 in ở Mode A. 31 mẫu ổn định trong 98 giây. KI-010 không tái diễn trong log khảo sát. Tái hiện KI-012 qua mock và sửa KI-013 trên nhánh local.
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
@@ -90,16 +92,16 @@
 ## Pending Tasks (Ưu tiên cao)
 
 1. KI-009 đã nạp. Chờ nghiệm thu pause/resume thực tế khi được phê duyệt riêng.
-2. Chỉ chuyển B sau khi đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
+2. BLOCKED Mode B cho đến khi giải quyết KI-012 (AFC PAUSE/RESUME), xác minh KI-013, đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
 3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
 4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
 
-- Xem [KI-007 và KI-009 đến KI-011](KNOWN_ISSUES.md).
+- Xem [KI-007 và KI-009 đến KI-013](KNOWN_ISSUES.md).
 - Đã duyệt dừng và tắt tự khởi động bridge, merge/push và đồng bộ checkout. Không kích hoạt AFC hoặc thử phần cứng.
 
 ## Deployment & Verification Status
 
 - **Deployment Status:** VERIFIED Mode A, Klipper ready, đang in, không pause, 0 cảnh báo, 5 sensor legacy, AFC và [spoolman] tắt. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
-- **Verification Status:** validate_repo 5/5, unittest 17/17 trên Windows Python 3.14 trong môi trường riêng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
+- **Verification Status:** validate_repo 5/5, unittest 19/19 trên Jinja2 3.1.6 và 2.11.3. Chưa push, chưa deploy thay đổi Mode B, chưa thử phần cứng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.

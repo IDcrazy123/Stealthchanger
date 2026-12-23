@@ -11,6 +11,8 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P1 — Stability (Ổn định hệ thống)
 
+- [ ] **P1-6** Xử lý thứ tự PAUSE/RESUME của AFC trước khi bật Mode B (KI-012). Xác minh cả startup và nút nhả sau sửa KI-013.
+
 - [x] **P1-4** Đã đồng bộ main và checkout Pi, xác minh ba file cấu hình live (KI-011).
 - [ ] **P1-5** Nghiệm thu KI-009 trên máy thật khi được duyệt, gồm resume hợp lệ, sai tool và mất sợi trong lúc chờ nhiệt.
 
