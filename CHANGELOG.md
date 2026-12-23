@@ -6,6 +6,8 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ### 2026-12-23
 
+- Đóng KI-010 và KI-011. Dừng và tắt tự khởi động riêng voron-spool.service, giữ Spoolman hoạt động. Không phát sinh thêm 404 định kỳ trong cửa sổ kiểm tra. Đồng bộ main và checkout Pi qua c53b3e6, giữ nguyên Mode A.
+
 - Tổng duyệt chỉ đọc, cập nhật manifest, roadmap và hồ sơ bàn giao. Ghi nhận bridge KTC lặp 404 (KI-010) và nguồn deploy cũ (KI-011). Validator kiểm tra cây include để từ chối profile BoxTurtle thiếu hoặc trộn A/B.
 
 - Đã triển khai ba file từ 749c1f1 và nạp bản sửa RESUME bằng một Klipper RESTART khi máy nguội, giữ Mode A. Kiểm tra runtime đạt, chưa thử pause/resume thực tế.

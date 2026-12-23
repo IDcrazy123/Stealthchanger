@@ -85,13 +85,15 @@ Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Đã ghi cấ
 
 Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 lúc 19:43, Moonraker xác nhận đã nạp khai báo mới từ 749c1f1. Chưa thử pause/resume trên máy thật. Không bỏ qua kiểm tra bằng RESUME_BASE.
 
-### `KI-010` — Bridge KTC gọi endpoint Spoolman chưa bật (P2, VERIFIED)
+### `KI-010` — Bridge KTC gọi endpoint Spoolman chưa bật (RESOLVED, 23/12/2026)
 
 - 20:03 +07 ngày 23/12, Spoolman 0.27.1 trả lời API riêng. Moonraker không nạp component spoolman, GET /server/spoolman/spool_id trả 404. Đếm 31.052 dòng 404 GET/POST trên đường dẫn này trong moonraker.log hiện có, không phải số lần từ đầu phiên. Cặp yêu cầu localhost lặp khoảng 3,2 giây. Không có bằng chứng ghi thành công hoặc mất dữ liệu.
-- Hai user unit spoolman.service và voron-spool.service đều active/enabled. ~/Spoolman/tool_spool.py đọc active ID, khi lỗi thử xóa ID rồi ngủ 3 giây. Mẫu log khớp mã. Khi thấy AFC lúc bắt đầu watch(), script thoát SystemExit với thông báo lỗi, unit đặt Restart=on-failure. Nguy cơ khởi động lặp trong Mode B, chưa thử.
-- Đề xuất sau phê duyệt riêng khi rảnh, dừng thử riêng bridge voron-spool.service, giữ spoolman.service. Đối chiếu số 404 mới trước/sau và trạng thái Klipper. Nếu đúng nguyên nhân, quyết định tắt tự khởi động bridge khi không có tích hợp. Khôi phục trạng thái unit ban đầu nếu cần rollback. Không bật [spoolman] chỉ để hết lỗi. Không chạy đồng thời hai cơ chế chọn cuộn.
+- Trước xử lý, hai user unit đều active/enabled. ~/Spoolman/tool_spool.py thử xóa ID khi đọc lỗi rồi ngủ 3 giây. Khi phát hiện AFC, script thoát lỗi và Restart=on-failure có thể tạo vòng lặp.
+- VERIFIED 20:09:11 +07, đã dừng riêng voron-spool.service rồi tắt tự khởi động bằng systemctl --user disable theo phê duyệt. Trạng thái inactive/disabled. spoolman.service vẫn active/enabled, PID không đổi, API 0.27.1 hoạt động. Không thử reboot.
+- Cùng inode moonraker.log, số 404 GET/POST /server/spoolman/spool_id tăng từ 31.256 lên 31.276 trước khi dừng, giữ nguyên 31.276 đến 20:10:12. Không có lỗi mới trong 61 giây. Endpoint vẫn tắt theo chủ đích.
+- Rollback chỉ khi được duyệt và đã kiểm tra tích hợp tương thích, dùng systemctl --user enable --now voron-spool.service. Không bật lại khi Moonraker chưa có [spoolman] hoặc khi AFC quản lý cuộn.
 
-### `KI-011` — Nguồn deploy cũ hơn cấu hình đang chạy (P1, VERIFIED)
+### `KI-011` — Nguồn deploy cũ hơn cấu hình đang chạy (RESOLVED, 23/12/2026)
 
-- GitHub main và ~/Stealthchanger ở 4e74ba9. print-macros.cfg và hai file AFC trên đĩa khớp 749c1f1. scripts/update.sh mặc định tải main. Cài lại từ nguồn cũ có thể đưa KI-009 trở lại dù update_manager báo hợp lệ.
-- Giữ Mode A, không deploy lại từ nguồn cũ. Sau review và phê duyệt push, đồng bộ nhánh đã kiểm thử. Xác nhận nội dung ba file bằng checksum và dry-run từ nguồn dự kiến triển khai trước khi đóng mục này.
+- Trước xử lý, main và Pi ở 4e74ba9, ba file live từ 749c1f1. Cài lại từ nguồn cũ có thể đưa KI-009 trở lại.
+- VERIFIED main và checkout Pi fast-forward đến c53b3e6. Ba file khác biệt so với 4e74ba9 khớp live theo cmp và rsync dry-run với checksum. Không có thay đổi config/ từ 749c1f1. Không cần deploy lại. Chạy dry-run install.sh khi rảnh trước lần triển khai cấu hình tiếp theo.

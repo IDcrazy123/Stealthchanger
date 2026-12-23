@@ -23,7 +23,7 @@
     "nginx": "active (running)",
     "sonar": "inactive (dead)",
     "spoolman": "0.27.1, http://127.0.0.1:7912, systemd --user spoolman.service active/enabled, Moonraker component disabled",
-    "voron-spool": "systemd --user voron-spool.service active/enabled, ~/Spoolman/tool_spool.py, Moonraker endpoint returns 404 (KI-010)"
+    "voron-spool": "systemd --user voron-spool.service inactive/disabled, ~/Spoolman/tool_spool.py (KI-010)"
   },
   "upstream_repositories": [
     {
@@ -130,8 +130,8 @@
       "path_on_pi": "/home/voron/Stealthchanger",
       "remote_url": "https://github.com/IDcrazy123/Stealthchanger.git",
       "branch": "main",
-      "commit": "4e74ba9cc3b92b52102ab711cd9a8f17d0e6f3f4",
-      "notes": "Checkout on 2026-12-23. Three deployed config files from 749c1f1 differ (KI-011)."
+      "commit": "c53b3e6eba9e142a315517a49dcedb06d5836b01",
+      "notes": "Verified configuration baseline 2026-12-23. Main synced with Pi, three changed files match live (KI-011). Subsequent documentation commits excluded."
     },
     {
       "name": "AFC-Klipper-Add-On",

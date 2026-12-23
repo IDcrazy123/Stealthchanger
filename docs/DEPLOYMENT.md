@@ -2,6 +2,10 @@
 
 > **Nguyên tắc sống còn:** GitHub (`Stealthchanger`) là môi trường phát triển. Máy in `voron-local` (`192.168.1.43`) là môi trường **production**. Không bao giờ tự động triển khai, tự động restart dịch vụ hay flash firmware khi chưa có phê duyệt của người vận hành.
 
+## Nhật ký 2026-12-23 20:10 +07 — Đồng bộ Git
+
+Đã đồng bộ main qua c53b3e6 bằng fast-forward, không chạy install.sh khi máy đang in. So sánh cmp và rsync -naci --no-times trên ba file bên dưới đều khớp. Bản sửa đã nạp lúc 19:43. Không cần restart. Bridge KTC đã dừng và tắt tự khởi động, xem KI-010.
+
 ## Nhật ký 2026-12-23 17:21 +07 — Mode A
 
 Backup trước ghi tại `/home/voron/printer_data/config_backups/config-install-20261223-172115-BVkBvH`. Payload staging từ Git 749c1f1, bao gồm 7f3a8af. Đã kiểm tra từng blob LF và SHA256 archive. Chạy install.sh với VORON_DEPLOY_DRY_RUN=1 trước khi triển khai. Riêng rsync cuối dùng thêm --checksum --no-times --files-from và --no-implied-dirs để giới hạn đúng ba đường dẫn dưới config/ và tránh ghi lại file chỉ lệch mtime.
@@ -10,7 +14,7 @@ Backup trước ghi tại `/home/voron/printer_data/config_backups/config-instal
 - Printer-Setup/AFC/AFC.cfg
 - Printer-Setup/AFC/AFC_Hardware.cfg
 
-Đối chiếu byte trên Pi khớp cả ba file. So backup với live chỉ ba file này khác. printer.cfg gồm SAVE_CONFIG, moonraker.conf, AFC.var và symlink giữ nguyên. Rollback khi được duyệt chỉ phục hồi ba file trên từ backup sau khi xác minh máy rảnh. Checkout Pi 4e74ba9 chưa cập nhật, không dùng để deploy lại. Chỉ nạp lại Klipper khi máy rảnh theo PROJECT_STATE.md, kiểm tra configfile.config của _RESUME_FINALIZE và PRINT_START, danh sách sensor legacy, không có AFC và không có cảnh báo.
+Đối chiếu byte trên Pi khớp cả ba file. So backup với live chỉ ba file này khác. printer.cfg gồm SAVE_CONFIG, moonraker.conf, AFC.var và symlink giữ nguyên. Rollback khi được duyệt chỉ phục hồi ba file trên từ backup sau khi xác minh máy rảnh. Bản backup này có lỗi KI-009.
 
 ## 1. Ánh xạ đường dẫn (Repository ↔ Máy in)
 

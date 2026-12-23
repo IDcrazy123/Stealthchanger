@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:05 +07:00
-- **Current Stable Version:** main @ 4e74ba9 (baseline Mode A, có KI-009)
-- **Current Git Branch / Commit:** feature/afc-sensor-audit từ 4e74ba9, xem git log -1
+- **Last Updated:** 2026-12-23 20:10 +07:00
+- **Current Stable Version:** main, mốc đồng bộ cấu hình c53b3e6 (Mode A, có bản sửa KI-009).
+- **Current Git Branch / Commit:** main. Dùng git rev-parse HEAD để lấy commit tài liệu mới nhất.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -13,7 +13,7 @@
   - Cartographer3D Plugin / FW: `1.11.0` / `CARTOGRAPHER V3 6.1.0` (`VERIFIED`)
   - Axiscope: `v1.1-35-g6aa6a89a` (`VERIFIED`)
   - ShakeTune: `v6.0.0-0-g354ee4be` (`VERIFIED`)
-  - Stealthchanger trên Pi 4e74ba9, AFC v1.3.0-8-g790e74d đã cài, không nạp trong Mode A.
+  - Stealthchanger trên Pi đã đồng bộ main qua c53b3e6. AFC v1.3.0-8-g790e74d đã cài, không nạp trong Mode A.
 
 ## Hardware Status (`VERIFIED` 2026-12-22)
 
@@ -77,6 +77,8 @@
 
 - [x] Tổng duyệt 23/12 lúc 20:03 +07. VERIFIED ready/standby, không cảnh báo Klipper, 9 MCU khớp manifest, 5 cảm biến legacy bật, AFC không nạp. Ba file khớp 749c1f1 và nội dung lệnh PRINT_START, _RESUME_AFTER_TOOL_CHECK, _RESUME_FINALIZE khớp runtime sau khi bỏ comment/khoảng trắng. Cập nhật manifest hai user unit Spoolman. Không thay đổi production.
 
+- [x] 20:09–20:10 +07 ngày 23/12. KI-010 và KI-011 RESOLVED. Đã dừng, tắt tự khởi động user unit voron-spool.service, giữ spoolman.service active/enabled. Không có thêm 404 trên endpoint spool_id trong 61 giây sau khi dừng. Fast-forward main trên Windows, GitHub và Pi tới c53b3e6. Xem [bằng chứng và rollback](KNOWN_ISSUES.md).
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
@@ -84,16 +86,16 @@
 ## Pending Tasks (Ưu tiên cao)
 
 1. KI-009 đã nạp. Chờ nghiệm thu pause/resume thực tế khi được phê duyệt riêng.
-2. KI-011 tránh ghi đè bản đang chạy từ main 4e74ba9. KI-010 xử lý bridge gọi API 404 sau phê duyệt. Xem [danh sách lỗi](KNOWN_ISSUES.md).
+2. Chỉ chuyển B sau khi đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
 3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
 4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
 ## Known Issues & Blockers
 
 - Xem [KI-007 và KI-009 đến KI-011](KNOWN_ISSUES.md).
-- Đã duyệt deploy Mode A, chưa duyệt push, kích hoạt AFC hoặc thử phần cứng.
+- Đã duyệt dừng và tắt tự khởi động bridge, merge/push và đồng bộ checkout. Không kích hoạt AFC hoặc thử phần cứng.
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** VERIFIED GitHub HEAD và checkout ~/Stealthchanger trên Pi vẫn 4e74ba9. Ba file live trên đĩa khớp 749c1f1. Runtime ready/standby với macro mới, 5 sensor legacy enabled, AFC không nạp, [spoolman] tắt. Tránh chạy lại install.sh từ checkout cũ vì sẽ ghi đè bản sửa.
-- **Verification Status:** validate_repo 5/5, unittest 17/17 gồm kiểm tra chọn duy nhất một profile BoxTurtle. Dry-run phiên deploy trước PASS, cmp và rsync checksum xác nhận chỉ 3 file thay đổi. Chưa kiểm thử phần cứng.
+- **Deployment Status:** VERIFIED Mode A, Klipper ready, đang in, không pause, 0 cảnh báo, 5 sensor legacy, AFC và [spoolman] tắt. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
+- **Verification Status:** validate_repo 5/5, unittest 17/17. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.

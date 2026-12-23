@@ -11,7 +11,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P1 — Stability (Ổn định hệ thống)
 
-- [ ] **P1-4** Đồng bộ nguồn deploy sau review và phê duyệt push, tránh khôi phục macro cũ (KI-011).
+- [x] **P1-4** Đã đồng bộ main và checkout Pi, xác minh ba file cấu hình live (KI-011).
 - [ ] **P1-5** Nghiệm thu KI-009 trên máy thật khi được duyệt, gồm resume hợp lệ, sai tool và mất sợi trong lúc chờ nhiệt.
 
 - [ ] **P1-1: Đồng bộ phiên bản firmware MCU trên mạng CAN** (`KI-004`)
@@ -27,7 +27,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
   - Tài liệu thiết kế: [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md) và [`docs/REFERENCES.md`](docs/REFERENCES.md).
   - Hiện trạng: Đã hoàn thành thiết kế kiến trúc, phân tích 5 điểm xung đột và kế hoạch triển khai Phase A–D; Spoolman `v0.27.1` đã xác minh chạy thực tế tại `127.0.0.1:7912`.
   - AFC 790e74d đã cài. Giữ Mode A khi thiếu PTFE. Chờ hoàn thiện đường sợi, đo từng lane, nghiệm thu L0/T0 trước khi mở rộng. Xem KI-007.
-- [ ] **P2-3** Xử lý bridge KTC gọi API 404, kiểm tra lại log và quyền chọn cuộn trước Mode B (KI-010).
+- [x] **P2-3** Đã dừng và tắt tự khởi động bridge KTC, không phát sinh thêm lỗi 404 (KI-010). Nghiệm thu chọn cuộn còn thuộc P2-1.
 - [ ] **P2-2: Nghiên cứu & đánh giá chuyên sâu migration KTC-Easy → BTC**
   - Tham khảo [`docs/MIGRATION_KTC_BTC.md`](docs/MIGRATION_KTC_BTC.md); chỉ thực hiện khi có đầy đủ tiêu chí tương thích Cartographer + `tool_crash` + 5-toolhead.
 
