@@ -1,5 +1,29 @@
 # Thiết kế Tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`)
 
+## 2026-12-23 — Profile B trên nhánh local
+
+**VERIFIED bằng đọc mã AFC 790e74d và render offline. UNVERIFIED trên phần cứng.** Pi 4e74ba9 dùng A, standby. GitHub HEAD trùng Pi. Các file AFC trên Pi khớp checkout Pi. wgb5.cfg chỉ khác hai giá trị nhận dạng đã render. Không có thay đổi Pi. Nội dung sau thay thế các mô tả cũ về cấu hình B trên nhánh local.
+
+- AFC_prep.py truyền enable vào AFC_BoxTurtle.system_Test. Giá trị False bỏ cặp dịch chuyển +5/-5 mm trong _move_lane và vẫn đọc trạng thái. PREP sau 3 giây chỉ chạy khi rảnh, không pause/recovery. **Không coi PREP là chế độ không chuyển động.** AFC_lane.prep_callback có thể gọi prep_load khi cắm sợi sau PREP dù load_to_hub=False. Không cắm thử trước khi được duyệt.
+- BT_AFC_STATUS báo PREP_returned, trạng thái AFC, active lane, tool KTC, prep/load, EBB, liên kết lane, spool ID và buffer. PREP_returned=1 chỉ báo lệnh khởi động đã trả về. AFC có thể trả về sớm hoặc báo lỗi từng lane. Phải đọc log PREP, kiểm tra cả năm lane và đối chiếu thực tế. Nếu startup bị bỏ qua, giữ máy dừng, tìm nguyên nhân. PREP thủ công không đặt cờ này. Không ép cờ.
+- PRINT_START Mode B bị chặn khi chưa qua bước gọi PREP hoặc AFC lỗi/bận. Nút vật lý chỉ yêu cầu LANE_UNLOAD nếu máy rảnh, không recovery, AFC Idle, lane Loaded có prep/load, đúng extruder/buffer, tool trống ở cả EBB và AFC, không liên kết lane đã nạp. Không bảo vệ lệnh AFC nhập trực tiếp hay callback cắm sợi. Không dùng nút để rút sợi từ hotend.
+- enable_runout_in_bypass=True áp dụng nhánh không có lane loaded khi AFC nhận diện tool trên shuttle, đang in, không toolchange/error. Giữ unload_on_runout=False. Cần kiểm chứng AFC nhận đúng tool và pause đúng một lần. Không dùng hai handler EBB song song.
+- tests/test_afc.py dùng trạng thái giả lập. Jinja2 2.11.3 thử trong thư mục tạm Windows với MarkupSafe 2.0.1, Pi dùng 1.1.1. Không coi là chạy Klippy thật.
+
+### Phiếu nghiệm thu cần phê duyệt
+
+Ghi kết quả từng hàng sau khi kiểm tra, không sao chép log hoặc ID cuộn thật lên Git. Mọi ô chưa đo đều UNKNOWN. Dừng ở sai lệch đầu tiên. Tách bước thử feeder khỏi bước gia nhiệt và chuyển tool.
+
+| Cặp | PTFE / dist_hub đo | prep/load và EBB | Buffer / cấp / thu | Runout active / dock / bypass | Spool và tiêu hao |
+|---|---|---|---|---|---|
+| L0/T0 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| L1/T1 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| L2/T2 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| L3/T3 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+| L4/T4 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |
+
+Dùng trình tự nghiệm thu và rollback bên dưới. Trước deploy phải đối chiếu lại Pi, backup và dry-run theo DEPLOYMENT.md. Nếu rollback riêng thay đổi 23/12 ở local, revert commit AFC để giữ bản sửa KI-009.
+
 ## Đánh giá 2026-12-22 20:56 +07 (ưu tiên hơn thiết kế cũ)
 
 **VERIFIED** qua SSH và Moonraker chỉ đọc. Pi và GitHub cùng 4e74ba9. Các file AFC cfg, legacy và print-macros trên Pi khớp checkout Pi bằng cmp, include Mode A khớp. Klipper 9ef7a5b01, KTC e881fe4, Moonraker 73e8d79, AFC 790e74d. Khi in bằng extruder4, cả năm sensor enabled, T0/T2/T4 báo có sợi, T1/T3 báo trống. Đây là ảnh chụp trạng thái, chưa kiểm chứng cực tính hay vị trí cơ khí.

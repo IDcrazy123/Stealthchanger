@@ -83,3 +83,7 @@ flowchart TD
 ## Cảm biến theo chế độ (nhánh feature/afc-sensor-audit)
 
 Ba lớp lọc legacy chỉ áp dụng Mode A. Mode B giao sự kiện cho AFC. PRINT_START kiểm tra các tool có nhiệt độ yêu cầu dương. RESUME kiểm tra trước và sau chờ nhiệt, đọc lại extruder ở bước cuối. Thiếu object, thiếu trạng thái, disabled hoặc hết sợi đều chặn. T0 phụ chỉ purge khi xác nhận có sợi và có nhiệt độ purge. Xem KI-009.
+
+## AFC Mode B (local 2026-12-23)
+
+BT_AFC_STATUS chỉ xuất RESPOND cho năm lane. _WGB_BTN_DISPATCH gọi _AFC_BTN_PRESS trên cạnh DOWN. Nếu nhả bị từ chối, kiểm tra trạng thái EBB, load, prep, tool_loaded và lane_loaded. Không cưỡng bức nhả. Xem [giới hạn PREP và bảng nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).

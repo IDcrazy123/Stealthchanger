@@ -74,3 +74,7 @@ Ghi nhận các quyết định thiết kế quan trọng đã xác minh từ c�
   2. Tập trung mục tiêu phát triển hiện tại vào tích hợp **BoxTurtle (WGB V3) + AFC + Spoolman** cho 5 toolhead `T0`–`T4`.
 - **Impact:** Cần cập nhật `moonraker.conf` trên Pi (thay `[update_manager All-Config-Voron]`), `config/scripts/update.sh`, và `config/scripts/render-identities.py` (hỗ trợ `WGB1`/`WGB2`) trước khi triển khai tự động.
 - **Status:** `ACCEPTED (VERIFIED)`
+
+## 2026-12-23 — Giữ PREP, bỏ bước thử chuyển động trên profile B
+
+PROPOSED, đã triển khai local. AFC cần PREP để đồng bộ trạng thái. Dùng AFC_prep enable=False theo mã 790e74d, bật bảo vệ EBB khi bypass, không ghi đè callback AFC. Kiểm tra lại khi đổi phiên bản AFC. Cờ prep_returned chỉ đánh dấu thứ tự thực thi, không xác nhận kết quả từng lane.

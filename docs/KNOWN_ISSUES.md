@@ -70,7 +70,7 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ### `KI-007` — AFC và Spoolman chưa nghiệm thu toàn tuyến (P2, BLOCKED)
 
-Mode A chỉ preview. Mode B có thể chạy PREP và LANE_UNLOAD. Còn thiếu PTFE, kiểm chứng bypass, runout, đồng bộ cuộn và lượng tiêu thụ. Xem [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
+Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Chưa deploy, chưa kiểm tra callback cắm sợi và pause trên máy. Mode A chỉ preview. Mode B có thể chạy PREP và LANE_UNLOAD. Còn thiếu PTFE, kiểm chứng bypass, runout, đồng bộ cuộn và lượng tiêu thụ. Xem [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
 
 ### `KI-008` — Lỗi chính tả tên bed mesh và cảnh báo `machine.device_power.off`
 - **Severity:** `P4 - Low`

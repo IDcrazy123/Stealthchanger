@@ -4,6 +4,10 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-23
+
+- AFC Mode B (local) kiểm soát PREP, PRINT_START và nút nhả, bật runout khi bypass, thêm BT_AFC_STATUS và kiểm thử hai phiên bản Jinja. Mode A vẫn được chọn.
+
 ### 2026-12-22
 
 - Sửa KI-009 và chặn in/tiếp tục khi thiếu xác nhận cảm biến tool. Bổ sung kiểm thử Jinja hai mode và đánh giá AFC/Spoolman. Chưa deploy.
