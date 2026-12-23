@@ -70,7 +70,7 @@ Tất cả mục dưới đây dựa trên bằng chứng trực tiếp từ c�
 
 ### `KI-007` — AFC và Spoolman chưa nghiệm thu toàn tuyến (P2, BLOCKED)
 
-Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Chưa deploy, chưa kiểm tra callback cắm sợi và pause trên máy. Mode A chỉ preview. Mode B có thể chạy PREP và LANE_UNLOAD. Còn thiếu PTFE, kiểm chứng bypass, runout, đồng bộ cuộn và lượng tiêu thụ. Xem [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
+Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Đã ghi cấu hình B lên đĩa nhưng không kích hoạt, chưa kiểm tra callback cắm sợi và pause trên máy. Mode A chỉ preview. Mode B có thể chạy PREP và LANE_UNLOAD. Còn thiếu PTFE, kiểm chứng bypass, runout, đồng bộ cuộn và lượng tiêu thụ. Xem [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
 
 ### `KI-008` — Lỗi chính tả tên bed mesh và cảnh báo `machine.device_power.off`
 - **Severity:** `P4 - Low`
@@ -83,4 +83,4 @@ Local 23/12 đã bổ sung bảo vệ bypass, PREP và nút nhả. Chưa deploy,
 
 ### `KI-009` — RESUME bị từ chối dù đủ điều kiện (P1, VERIFIED trên template)
 
-Moonraker configfile của 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. Jinja không chia sẻ biến giữa các macro. Cả 10 ca hợp lệ bị từ chối trước sửa. Đã đọc lại toolhead.extruder sau chờ nhiệt trên nhánh local. Chưa triển khai. Không bỏ qua kiểm tra bằng RESUME_BASE. Nếu pause thật, giữ cơ chế bảo vệ và đánh giá trạng thái máy trước khi xử lý.
+Moonraker configfile của 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. Jinja không chia sẻ biến giữa các macro. Cả 10 ca hợp lệ bị từ chối trước sửa. Đã đọc lại toolhead.extruder sau chờ nhiệt trên nhánh local. Đã ghi bản sửa lên Pi 23/12 lúc 17:21. PENDING nạp lại khi máy rảnh, runtime lúc job mới bắt đầu vẫn dùng macro cũ. Không bỏ qua kiểm tra bằng RESUME_BASE. Nếu pause thật, giữ cơ chế bảo vệ và đánh giá trạng thái máy trước khi xử lý.
