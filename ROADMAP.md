@@ -40,6 +40,6 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 
 ## P4 — Enhancement (Cải tiến & vận hành)
 
-- [ ] **P4-1: Tích hợp CI (GitHub Actions) chạy `tests/validate_repo.py` trên mỗi PR.**
+- [x] **P4-1** [GitHub Actions CI](.github/workflows/ci.yml) chạy validator và toàn bộ unittest trên push và pull request. [Lần chạy push đã xác minh](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816).
 - [ ] **P4-2: Xử lý cảnh báo `machine.device_power.off` trong `moonraker.log` nếu có thiết bị nguồn thông minh hoặc tắt gọi API power từ client.**
 - [x] **P4-3: Kiểm tra trạng thái dịch vụ `Spoolman` và ghi nhận unit quản lý vào manifest.**

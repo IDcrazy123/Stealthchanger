@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:10 +07:00
+- **Last Updated:** 2026-12-23 20:14 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình c53b3e6 (Mode A, có bản sửa KI-009).
 - **Current Git Branch / Commit:** main. Dùng git rev-parse HEAD để lấy commit tài liệu mới nhất.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -79,6 +79,8 @@
 
 - [x] 20:09–20:10 +07 ngày 23/12. KI-010 và KI-011 RESOLVED. Đã dừng, tắt tự khởi động user unit voron-spool.service, giữ spoolman.service active/enabled. Không có thêm 404 trên endpoint spool_id trong 61 giây sau khi dừng. Fast-forward main trên Windows, GitHub và Pi tới c53b3e6. Xem [bằng chứng và rollback](KNOWN_ISSUES.md).
 
+- [x] P4-1 — [CI](../.github/workflows/ci.yml) chạy trên push và pull_request. VERIFIED [push 363330d](https://github.com/IDcrazy123/Stealthchanger/actions/runs/51341061816) đạt hai job độc lập trên Ubuntu 24.04, Python 3.11. Chưa chạy sự kiện PR thực tế. Xem [hướng dẫn chạy local](../README.md#kiểm-thử-tự-động). Chỉ đọc repository, không dùng thông tin đăng nhập Pi, không triển khai. Phiên CI không cập nhật checkout Pi hoặc cấu hình Mode A.
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
@@ -98,4 +100,4 @@
 ## Deployment & Verification Status
 
 - **Deployment Status:** VERIFIED Mode A, Klipper ready, đang in, không pause, 0 cảnh báo, 5 sensor legacy, AFC và [spoolman] tắt. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
-- **Verification Status:** validate_repo 5/5, unittest 17/17. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
+- **Verification Status:** validate_repo 5/5, unittest 17/17 trên Windows Python 3.14 trong môi trường riêng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
