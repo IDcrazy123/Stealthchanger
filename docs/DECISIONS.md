@@ -78,3 +78,11 @@ Ghi nhận các quyết định thiết kế quan trọng đã xác minh từ c�
 ## 2026-12-23 — Giữ PREP, bỏ bước thử chuyển động trên profile B
 
 PROPOSED, đã triển khai local. AFC cần PREP để đồng bộ trạng thái. Dùng AFC_prep enable=False theo mã 790e74d, bật bảo vệ EBB khi bypass, không ghi đè callback AFC. Kiểm tra lại khi đổi phiên bản AFC. Cờ prep_returned chỉ đánh dấu thứ tự thực thi, không xác nhận kết quả từng lane.
+
+## 2026-12-23 — KI-012, Klipper sở hữu PAUSE_STATE trong Mode B
+
+**PROPOSED, VERIFIED offline, chưa triển khai.** Trên AFC 790e74d, chọn bản vá có tùy chọn thay vì đổi handler lúc runtime hoặc bỏ qua kiểm tra KTC. PAUSE_BASE lưu vị trí trước khi park. Chỉ RESUME_BASE được khôi phục PAUSE_STATE khi tiếp tục in. AFC không nâng Z, đặt lại hệ tọa độ, kéo dài timeout hoặc restore_pos riêng trong hai handler đã vá. Timeout do macro máy và Klipper quản lý. Các lệnh AFC ngoài hai handler không nằm trong phạm vi này.
+
+Giữ trạng thái AFC khi bị từ chối. Sau khi gọi macro đồng bộ, chỉ reset_failure nếu Klipper hết pause, AFC không đổi tool và BT_AFC_STATUS.resume_count tăng đúng một. Bộ đếm chỉ tăng sau RESUME_BASE. Không dùng riêng is_paused=False làm bằng chứng vì CLEAR_PAUSE cũng có thể xóa cờ. Không tự xóa in_toolchange để thử lại. Trường hợp đổi tool dang dở hay crash chưa xác minh phải dừng để kiểm tra, không ép cờ.
+
+Bản vá thuộc repository này, không chỉnh symlink. Mỗi lần đổi AFC phải rà lại mã và chạy bộ kiểm thử tương thích. Xem [quy trình](DEPLOYMENT.md#ki-012) và [tiêu chí nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).

@@ -6,6 +6,8 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ### 2026-12-23
 
+- KI-012, sửa local cho AFC 790e74d. Giao lưu và khôi phục vị trí cho Klipper, chỉ xóa lỗi AFC sau xác nhận RESUME_BASE. Bổ sung kiểm thử Jinja và đối chiếu handler upstream trước/sau vá. Chưa deploy.
+
 - Quan sát Mode A khi in T4. Ghi nhận rủi ro khôi phục vị trí sau khi từ chối RESUME trong AFC 790e74d (KI-012). Bổ sung kiểm tra trạng thái chuyển động và KTC cho PREP tự động và nút nhả Mode B, thêm kiểm thử (KI-013). Chưa deploy.
 
 - Thêm GitHub Actions CI cho push và pull request. Tách hai job kiểm tra cấu hình và chạy toàn bộ unittest trên Python 3.11. Ghim phiên bản dependency trong tests/requirements.txt.

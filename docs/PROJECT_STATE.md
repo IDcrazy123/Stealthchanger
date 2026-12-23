@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:31 +07:00
+- **Last Updated:** 2026-12-23 20:43 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
 - **Current Git Branch / Commit:** fix/afc-print-interlocks, thay đổi AFC tại 27e23b1 trên nền 53c6718. Checkout Pi 79e89ef cùng nội dung config/ với 9767e08.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -85,6 +85,8 @@
 
 - [x] Kiểm tra chỉ đọc khi T4 in ở Mode A. 31 mẫu ổn định trong 98 giây. KI-010 không tái diễn trong log khảo sát. Tái hiện KI-012 qua mock và sửa KI-013 trên nhánh local.
 
+- [x] KI-012 đã sửa local trên fix/afc-print-interlocks. Bản vá có tùy chọn cho AFC 790e74d, kiểm tra KTC trước và sau chờ nhiệt, một đường phục hồi vị trí và xác nhận bằng resume_count. [Quy trình và rollback](DEPLOYMENT.md#ki-012).
+
 ## In Progress
 
 - [ ] BLOCKED Mode B do người vận hành xác nhận chưa lắp đủ PTFE và nghiệm thu từng lane theo [đánh giá](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
@@ -92,7 +94,7 @@
 ## Pending Tasks (Ưu tiên cao)
 
 1. KI-009 đã nạp. Chờ nghiệm thu pause/resume thực tế khi được phê duyệt riêng.
-2. BLOCKED Mode B cho đến khi giải quyết KI-012 (AFC PAUSE/RESUME), xác minh KI-013, đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
+2. BLOCKED Mode B cho đến khi áp bản vá và nghiệm thu KI-012 (AFC PAUSE/RESUME), xác minh KI-013, đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
 3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
 4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
 
@@ -103,5 +105,5 @@
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** VERIFIED Mode A, Klipper ready, đang in, không pause, 0 cảnh báo, 5 sensor legacy, AFC và [spoolman] tắt. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
-- **Verification Status:** validate_repo 5/5, unittest 19/19 trên Jinja2 3.1.6 và 2.11.3. Chưa push, chưa deploy thay đổi Mode B, chưa thử phần cứng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
+- **Deployment Status:** VERIFIED Mode A, Klipper ready, job complete, không pause. AFC chưa nạp. Pi giữ checkout 79e89ef và AFC gốc 790e74d. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
+- **Verification Status:** validate_repo 5/5, unittest 24/24 và check_afc_patch 10/10 trên Jinja2 3.1.6 và 2.11.3. Bản sửa CI chưa chạy trên GitHub. Chưa push, chưa deploy thay đổi Mode B, chưa thử phần cứng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.

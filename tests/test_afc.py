@@ -48,6 +48,8 @@ def idle():
 
 class AfcTests(unittest.TestCase):
     def test_profile(self):
+        self.assertTrue(CFG.getboolean("AFC", "stealthchanger_pause_resume"))
+        self.assertEqual(CFG.getint("gcode_macro BT_AFC_STATUS", "variable_resume_count"), 0)
         self.assertFalse(CFG.getboolean("AFC_prep", "enable"))
         self.assertTrue(CFG.getboolean("AFC", "enable_runout_in_bypass"))
         self.assertFalse(CFG.getboolean("AFC", "unload_on_runout"))

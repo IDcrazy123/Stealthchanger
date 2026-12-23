@@ -2,6 +2,29 @@
 
 > **Nguyên tắc sống còn:** GitHub (`Stealthchanger`) là môi trường phát triển. Máy in `voron-local` (`192.168.1.43`) là môi trường **production**. Không bao giờ tự động triển khai, tự động restart dịch vụ hay flash firmware khi chưa có phê duyệt của người vận hành.
 
+## KI-012
+
+**Chưa triển khai.** Giữ Mode A. install.sh chỉ sao chép file patch vào cây cấu hình, không áp bản vá AFC. Không đổi include B khi chưa đáp ứng yêu cầu phần cứng và chưa được phê duyệt. Không chỉnh trực tiếp symlink trong klippy/extras.
+
+### Kiểm tra ngoại tuyến
+
+Dùng đúng AFC-Klipper-Add-On commit `790e74d4567e351c1716b7f1f723348e22287546`. Sau khi cài tests/requirements.txt, chạy từ repository Stealthchanger với file gốc từ checkout sạch hoặc bản sao cục bộ.
+
+```sh
+python tests/validate_repo.py
+python -m unittest discover -s tests -v
+python tests/check_afc_patch.py /path/to/AFC-Klipper-Add-On/extras/AFC_error.py -v
+```
+
+Script cuối kiểm SHA-256, git apply --check, áp thử rồi đảo patch trong thư mục tạm, so từng byte và chạy các handler cô lập trên mock. SHA khác thì dừng và đánh giá lại phiên bản. CI lấy riêng file upstream theo commit cố định. Không cần kết nối máy in.
+
+### Triển khai sau phê duyệt riêng
+
+1. Xác minh máy rảnh và an toàn, ngăn job mới, kiểm tra cả hai checkout, diff cấu hình và nguồn thực của AFC_error.py. Chạy dry-run theo mục 3. Backup đồng bộ config, AFC.var, bản gốc extras/AFC_error.py và mã commit trước khi ghi. Không dùng update_manager để cập nhật AFC khi đang phụ thuộc patch local.
+2. Tại checkout nguồn AFC sạch, dùng git apply --check với đường dẫn tuyệt đối tới config/scripts/patches/afc-stealthchanger-pause-resume.patch. Chỉ sau phê duyệt áp đúng patch này bằng git apply và kiểm diff chỉ thay extras/AFC_error.py. Không ép áp nếu sai phiên bản. Patch làm checkout AFC có thay đổi cục bộ.
+3. Ba file print-macros.cfg, AFC.cfg và AFC_Hardware.cfg phải cùng phiên bản với patch. Giữ tùy chọn stealthchanger_pause_resume=True trong [AFC]. AFC gốc chưa hỗ trợ tùy chọn, có thể bị Klipper từ chối cấu hình. Không xóa tùy chọn để khởi động tạm. Chỉ đổi Mode B, restart và thử phần cứng khi được phê duyệt riêng. Kiểm tra PREP, hai handler đã đổi tên, biến resume_count, trạng thái tool, lỗi và warnings trước nghiệm thu.
+4. Rollback khi rảnh và được duyệt bằng bộ backup Mode A đồng bộ. Khi xác nhận chỉ có bản vá trên đúng nguồn, kiểm tra git apply --reverse --check trước khi đảo bằng git apply --reverse. Nếu có thay đổi khác, dừng và so sánh thủ công. Xác nhận hash file gốc, không làm mất dữ liệu AFC.var mới hoặc ghi đè thay đổi ngoài phạm vi. Sau restart được duyệt, xác minh ready, 5 sensor legacy, AFC không nạp, không cảnh báo.
+
 ## Nhật ký 2026-12-23 20:10 +07 — Đồng bộ Git
 
 Đã đồng bộ main qua c53b3e6 bằng fast-forward, không chạy install.sh khi máy đang in. So sánh cmp và rsync -naci --no-times trên ba file bên dưới đều khớp. Bản sửa đã nạp lúc 19:43. Không cần restart. Bridge KTC đã dừng và tắt tự khởi động, xem KI-010.

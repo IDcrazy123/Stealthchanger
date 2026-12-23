@@ -1,5 +1,14 @@
 # Thiết kế Tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`)
 
+## 23/12/2026 — KI-012 sau sửa local
+
+**VERIFIED offline. BLOCKED phần cứng.** Đọc [quy trình KI-012](DEPLOYMENT.md#ki-012) trước mọi thay đổi Mode B. Mốc 20:26 bên dưới là hành vi upstream chưa vá, không phải kết quả sau sửa.
+
+- PAUSE bình thường lưu PAUSE_STATE qua PAUSE_BASE trước park. Mất nhận diện, chưa home, recovery hoặc KTC chưa ready đi qua _TOOL_CRASH_SAFE_PAUSE. AFC đang đổi tool cũng chuyển yêu cầu pause sang nhánh xử lý crash. Không dùng AFC z-hop riêng.
+- RESUME và AFC_RESUME cùng qua handler. Chặn AFC bận hoặc đổi tool, kiểm tra tool gốc, homing và recovery trước INITIALIZE_TOOLCHANGER. Kiểm tra lại sau khởi tạo và sau khi chờ nhiệt. Từ chối mềm không dẫn đến AFC restore hay reset_failure. Đợi thành công mới bỏ idle_state của Mode B. Khi không rõ trạng thái, giữ pause và kiểm tra cơ khí, không cưỡng bức tiếp tục.
+- Thử nghiệm gốc và sau vá dùng cùng mã nguồn AFC đã kiểm SHA-256. Các API chuyển động là mock. Mô phỏng RESUME_BASE bằng thay đổi trạng thái pause, không thực thi Klippy/MCU. Chưa chứng minh vị trí XYZ, thời gian thực, sức căng sợi hay hành vi tự động của các callback khác.
+- Nghiệm thu sau khi được duyệt phải kiểm tra thứ tự lưu → park → xác minh → phục hồi một lần. Bao gồm pause thường, lặp pause/resume, runout, sai tool, EBB trống, nhiệt độ không đủ, mất sợi khi chờ nhiệt, crash và thao tác đổi tool dở dang. Không cố tạo va chạm. Khi từ chối phải không có restore hoặc extrude, cờ lỗi và bộ đếm không đổi. Nếu kết quả khác dự kiến, dừng và quay về Mode A theo quy trình rollback.
+
 ## 23/12/2026, 20:26–20:29 +07 — Đánh giá khi in
 
 **Mode A, VERIFIED chỉ đọc.** 31 mẫu từ 20:26:33 đến 20:28:11, tiến độ virtual_sdcard 39,29% → 47,73%, print_stats.filament_used tăng 179,51 mm. Cả 31 mẫu đều printing, KTC ready, tool_number và detected_tool_number bằng 4, extruder4, không pause hay recovery. Cả năm sensor enabled, T0/T2/T4 có sợi, T1/T3 trống. Không có object AFC. 0 cảnh báo cấu hình. can0 không lỗi/drop ở hai đầu khảo sát. Bộ đếm 404 spool_id vẫn 31.276. Không suy rộng thành nghiệm thu đổi tool, runout, kẹt sợi hoặc độ ổn định toàn job.

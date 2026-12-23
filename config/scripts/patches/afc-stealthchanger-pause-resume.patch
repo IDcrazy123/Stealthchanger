@@ -1,0 +1,55 @@
+--- a/extras/AFC_error.py
++++ b/extras/AFC_error.py
+@@ -50,4 +50,6 @@
+         self.printer: Printer = config.get_printer()
+         self.printer.register_event_handler("klippy:connect", self.handle_connect)
++        self.stealthchanger = config.getsection("AFC").getboolean(
++            "stealthchanger_pause_resume", False)
+         self.errorLog: dict[str, Any] = {}
+         self.pause= False
+@@ -285,4 +287,30 @@
+         ```
+         """
++        if self.stealthchanger:
++            # KTC and Klipper own all motion, including the single PAUSE_STATE
++            # restore. A soft refusal returns normally but leaves Klipper paused.
++            if not self.afc.function.is_paused():
++                return
++            if (self.afc.in_toolchange
++                    or self.afc.current_state not in (State.IDLE, State.ERROR)):
++                gcmd.respond_info("RESUME refused: inspect AFC operation first.")
++                return
++            status = self.printer.lookup_object("gcode_macro BT_AFC_STATUS", None)
++            if status is None:
++                gcmd.respond_info("RESUME refused: missing StealthChanger guard.")
++                return
++            now = self.printer.get_reactor().monotonic
++            count = status.get_status(now()).get("resume_count")
++            if type(count) is not int:
++                gcmd.respond_info("RESUME refused: missing resume counter.")
++                return
++            params = gcmd.get_raw_command_parameters()
++            self.afc.run_script(f"{self.AFC_RENAME_RESUME_NAME} {params}", gcmd=gcmd)
++            if (not self.afc.function.is_paused()
++                    and not self.afc.in_toolchange
++                    and status.get_status(now()).get("resume_count") == count + 1):
++                self.reset_failure()
++            return
++
+         self.afc.in_toolchange = False
+         if not self.afc.function.is_paused():
+@@ -345,4 +373,14 @@
+         ```
+         """
++        if self.stealthchanger:
++            # PAUSE_BASE must save the pre-park position, not a lifted Z.
++            if not self.afc.function.is_paused():
++                if self.afc.in_toolchange:
++                    self.afc.run_script("_TOOL_CRASH_SAFE_PAUSE", gcmd=gcmd)
++                    return
++                params = gcmd.get_raw_command_parameters()
++                self.afc.run_script(f"{self.AFC_RENAME_PAUSE_NAME} {params}", gcmd=gcmd)
++            return
++
+         # Check to make sure printer is not already paused
+         if not self.afc.function.is_paused():

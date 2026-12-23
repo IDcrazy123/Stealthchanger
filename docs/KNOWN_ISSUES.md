@@ -98,7 +98,10 @@ Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 
 - Trước xử lý, main và Pi ở 4e74ba9, ba file live từ 749c1f1. Cài lại từ nguồn cũ có thể đưa KI-009 trở lại.
 - VERIFIED main và checkout Pi fast-forward đến c53b3e6. Ba file khác biệt so với 4e74ba9 khớp live theo cmp và rsync dry-run với checksum. Không có thay đổi config/ từ 749c1f1. Không cần deploy lại. Chạy dry-run install.sh khi rảnh trước lần triển khai cấu hình tiếp theo.
 
-### `KI-012` — AFC có thể yêu cầu chuyển động khi từ chối RESUME (P1, BLOCKED Mode B)
+### `KI-012` — AFC có thể yêu cầu chuyển động khi từ chối RESUME (P1, sửa local, BLOCKED nghiệm thu)
+
+- 23/12, bản vá [afc-stealthchanger-pause-resume.patch](../config/scripts/patches/afc-stealthchanger-pause-resume.patch) và macro đã qua kiểm thử offline. Chưa áp lên Pi. Bản gốc trên Pi vẫn có lỗi nếu dùng Mode B. Xem [điều kiện triển khai](DEPLOYMENT.md#ki-012).
+- Tiêu chí đóng gồm nạp đúng bản vá và macro cùng phiên bản, không di chuyển khi từ chối, không mất dữ liệu phục hồi, một lần khôi phục hợp lệ, crash không park, kiểm tra timeout và thử có giám sát sau phê duyệt. Các phát hiện sau đây mô tả bản gốc.
 
 - VERIFIED bằng đọc mã và mô phỏng cục bộ AFC 790e74d. AFC_prep.py:103 gọi _rename_macros, thay PAUSE và RESUME bằng handler AFC. AFC_error.py:288–320 kiểm tra homing nhưng có thể yêu cầu nâng Z trước khi gọi macro người dùng. Sau đó điều kiện chứa temp_is_paused (trạng thái trước khi gọi) nên dù macro chỉ RESPOND TYPE=error và vẫn pause, handler vẫn có thể xóa lỗi và gọi restore_pos(False). AFC.py:1320–1379 có thể di chuyển XY/Z nếu position_saved. Nhánh PAUSE cũng cần rà thứ tự Z-hop trước khi vào logic KTC.
 - Không phải KI-009. Không phát sinh trên Mode A đang chạy. Chưa xác minh chuyển động thực. Xem [ca tái hiện và tiêu chí nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md). Không gọi RESUME_BASE để né kiểm tra, không triển khai B đến khi giải quyết trình tự này.
