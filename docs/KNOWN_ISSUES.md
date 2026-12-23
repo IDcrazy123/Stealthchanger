@@ -97,3 +97,13 @@ Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 
 
 - Trước xử lý, main và Pi ở 4e74ba9, ba file live từ 749c1f1. Cài lại từ nguồn cũ có thể đưa KI-009 trở lại.
 - VERIFIED main và checkout Pi fast-forward đến c53b3e6. Ba file khác biệt so với 4e74ba9 khớp live theo cmp và rsync dry-run với checksum. Không có thay đổi config/ từ 749c1f1. Không cần deploy lại. Chạy dry-run install.sh khi rảnh trước lần triển khai cấu hình tiếp theo.
+
+### `KI-012` — AFC có thể yêu cầu chuyển động khi từ chối RESUME (P1, BLOCKED Mode B)
+
+- VERIFIED bằng đọc mã và mô phỏng cục bộ AFC 790e74d. AFC_prep.py:103 gọi _rename_macros, thay PAUSE và RESUME bằng handler AFC. AFC_error.py:288–320 kiểm tra homing nhưng có thể yêu cầu nâng Z trước khi gọi macro người dùng. Sau đó điều kiện chứa temp_is_paused (trạng thái trước khi gọi) nên dù macro chỉ RESPOND TYPE=error và vẫn pause, handler vẫn có thể xóa lỗi và gọi restore_pos(False). AFC.py:1320–1379 có thể di chuyển XY/Z nếu position_saved. Nhánh PAUSE cũng cần rà thứ tự Z-hop trước khi vào logic KTC.
+- Không phải KI-009. Không phát sinh trên Mode A đang chạy. Chưa xác minh chuyển động thực. Xem [ca tái hiện và tiêu chí nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md). Không gọi RESUME_BASE để né kiểm tra, không triển khai B đến khi giải quyết trình tự này.
+
+### `KI-013` — PREP và nút nhả chưa xét chuyển động ngoài job (P2, sửa local)
+
+- Trước sửa, giả lập standby với idle_timeout.state=Printing hoặc KTC changing/error vẫn render PREP và LANE_UNLOAD. Bản sửa local yêu cầu Idle/Ready và KTC ready/uninitialized. Chặn khi thiếu trạng thái, đang sấy hoặc benchmark. PREP bị từ chối không tự chạy lại, không được ép biến prep_returned.
+- VERIFIED qua tests/test_afc.py. Chưa deploy, chưa thử khởi động Mode B. Phạm vi chỉ gồm afc_welcome và _AFC_BTN_PRESS, không bao gồm lệnh trực tiếp hay callback AFC khi cắm sợi.

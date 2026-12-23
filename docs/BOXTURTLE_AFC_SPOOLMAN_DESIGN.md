@@ -1,5 +1,21 @@
 # Thiết kế Tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman (`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`)
 
+## 23/12/2026, 20:26–20:29 +07 — Đánh giá khi in
+
+**Mode A, VERIFIED chỉ đọc.** 31 mẫu từ 20:26:33 đến 20:28:11, tiến độ virtual_sdcard 39,29% → 47,73%, print_stats.filament_used tăng 179,51 mm. Cả 31 mẫu đều printing, KTC ready, tool_number và detected_tool_number bằng 4, extruder4, không pause hay recovery. Cả năm sensor enabled, T0/T2/T4 có sợi, T1/T3 trống. Không có object AFC. 0 cảnh báo cấu hình. can0 không lỗi/drop ở hai đầu khảo sát. Bộ đếm 404 spool_id vẫn 31.276. Không suy rộng thành nghiệm thu đổi tool, runout, kẹt sợi hoặc độ ổn định toàn job.
+
+**KI-012, BLOCKED Mode B ngay cả khi đã lắp đủ PTFE.** Thí nghiệm offline dùng riêng thân hàm cmd_AFC_RESUME từ AFC_error.py tại 790e74d. Thay đối tượng máy bằng mock, is_paused=True xuyên suốt, homed=True, position_saved=True, error_state=True, Z hiện tại và Z lưu bằng 10, z_hop=5. Thay run_script bằng render _RESUME_FINALIZE với T4 và sensor extruder4_tool_start. Không thực thi G-code. Mô phỏng bước cuối riêng, không mô phỏng toàn bộ Klippy hay M109.
+
+| Điều kiện giả lập | Kết quả Jinja | Thứ tự yêu cầu của AFC trên mock |
+|---|---|---|
+| T4 nhưng nhận diện T3 | Từ chối | Nâng Z → từ chối → xóa lỗi → khôi phục |
+| EBB4 báo trống | Từ chối | Nâng Z → từ chối → xóa lỗi → khôi phục |
+| can_extrude=False | Từ chối | Nâng Z → từ chối → xóa lỗi → khôi phục |
+
+Các ca trên là thí nghiệm riêng, không tính trong 19 unittest. Cần giải quyết cả hai phía trước khi nghiệm thu B. Trước chuyển động kiểm tra tool thực, trạng thái crash/recovery và điều kiện an toàn. Sau khi macro con trả về phải xác nhận đã thoát pause thành công trước khi xóa lỗi hoặc khôi phục vị trí. Khi từ chối phải giữ pause và dữ liệu phục hồi. Kiểm tra riêng đường PAUSE khi mất tool, trường hợp mất sợi trong lúc chờ nhiệt và resume hợp lệ không khôi phục hai lần. Không tự sửa symlink hoặc cập nhật dependency trên Pi.
+
+**KI-013, local.** Xem tests/test_afc.py. Khi thử B có giám sát cần kiểm tra idle_timeout và KTC tại thời điểm afc_welcome sau 3 giây. Nếu PREP bị chặn thì không bắt đầu in. Không đánh đồng prep_returned với toàn bộ lane đạt.
+
 ## Tổng duyệt 23/12 lúc 20:03 +07
 
 Mode A đang chạy. Hai file B từ 749c1f1 đã có trên đĩa và chưa được Klipper nạp. PTFE chưa đủ theo xác nhận của người vận hành. Các kết quả commissioning trước đây chỉ áp dụng phần đã thử. Chưa xác nhận lại đường sợi nào từ đầu đến cuối.

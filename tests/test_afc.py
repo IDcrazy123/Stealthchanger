@@ -26,7 +26,8 @@ def idle():
         "gcode_macro BT_AFC_STATUS": dict(prep_returned=1),
         "print_stats": dict(state="standby"),
         "pause_resume": dict(is_paused=False),
-        "toolchanger": dict(tool_number=-1),
+        "idle_timeout": dict(state="Ready"),
+        "toolchanger": dict(tool_number=-1, status="uninitialized"),
         "gcode_macro _PRINT_STATE": dict(state="idle"),
         "gcode_macro _TOOL_RECOVERY": dict(required=0),
         "AFC": dict(current_state="Idle", error_state=False,
@@ -82,14 +83,44 @@ class AfcTests(unittest.TestCase):
             ("pause_resume", dict(is_paused=True)),
             ("gcode_macro _PRINT_STATE", dict(state="starting")),
             ("gcode_macro _TOOL_RECOVERY", dict(required=1)),
+            ("idle_timeout", dict(state="Printing")),
+            ("idle_timeout", dict(state="unknown")),
+            ("toolchanger", dict(status="changing")),
+            ("toolchanger", dict(status="initializing")),
+            ("toolchanger", dict(status="error")),
+            ("gcode_macro _DRYER_STATUS", dict(is_drying=1)),
+            ("gcode_macro _TOOL_HEATUP_VARS", dict(is_running=1)),
         ]:
             printer = idle()
-            printer[key].update(changes)
+            printer.setdefault(key, {}).update(changes)
             for section in (BOOT, BUTTON):
                 with self.subTest(key=key, changes=changes, section=section):
                     result = render(section, printer, LANE="0")
                     self.assertTrue(result.startswith("RESPOND TYPE=error"))
                     self.assertEqual(len(result.splitlines()), 1)
+
+    def test_missing_motion_or_ktc_status(self):
+        for key in ("idle_timeout", "toolchanger"):
+            printer = idle()
+            del printer[key]
+            for section in (BOOT, BUTTON):
+                with self.subTest(key=key, section=section):
+                    result = render(section, printer, LANE="4")
+                    self.assertTrue(result.startswith("RESPOND TYPE=error"))
+                    self.assertEqual(len(result.splitlines()), 1)
+
+    def test_all_lane_buttons_during_print(self):
+        printer = idle()
+        printer["toolchanger"].update(tool_number=4, status="ready")
+        printer["print_stats"]["state"] = "printing"
+        printer["gcode_macro _PRINT_STATE"]["state"] = "printing"
+        printer["idle_timeout"]["state"] = "Printing"
+        for n in range(5):
+            with self.subTest(lane=n):
+                result = render(BUTTON, printer, LANE=str(n))
+                self.assertTrue(result.startswith("RESPOND TYPE=error"))
+                self.assertNotIn("LANE_UNLOAD", result)
+        self.assertNotIn("SET_GCODE_VARIABLE", render(BOOT, printer))
 
     def test_eject_interlocks(self):
         lane = "AFC_stepper lane4"
