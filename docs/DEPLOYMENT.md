@@ -25,6 +25,11 @@ Script cuối kiểm SHA-256, git apply --check, áp thử rồi đảo patch tr
 3. Ba file print-macros.cfg, AFC.cfg và AFC_Hardware.cfg phải cùng phiên bản với patch. Giữ tùy chọn stealthchanger_pause_resume=True trong [AFC]. AFC gốc chưa hỗ trợ tùy chọn, có thể bị Klipper từ chối cấu hình. Không xóa tùy chọn để khởi động tạm. Chỉ đổi Mode B, restart và thử phần cứng khi được phê duyệt riêng. Kiểm tra PREP, hai handler đã đổi tên, biến resume_count, trạng thái tool, lỗi và warnings trước nghiệm thu.
 4. Rollback khi rảnh và được duyệt bằng bộ backup Mode A đồng bộ. Khi xác nhận chỉ có bản vá trên đúng nguồn, kiểm tra git apply --reverse --check trước khi đảo bằng git apply --reverse. Nếu có thay đổi khác, dừng và so sánh thủ công. Xác nhận hash file gốc, không làm mất dữ liệu AFC.var mới hoặc ghi đè thay đổi ngoài phạm vi. Sau restart được duyệt, xác minh ready, 5 sensor legacy, AFC không nạp, không cảnh báo.
 
+## Nhật ký 2026-12-24 21:30 +07 — Triển khai `7b6c752` (`WGB1_MCU`/`WGB2_MCU` & chuẩn hóa tiếng Anh)
+
+- **Dry-run & Triển khai:** Pull `7b6c752` trên `voron-local`, `VORON_DEPLOY_DRY_RUN=1` xác nhận chỉ đổi `Printer-Setup/BoxTurtle/wgb5.cfg` và `Printer-Setup/extras/tool-temp-bench.cfg`, giữ nguyên `SAVE_CONFIG` và 0 diff runtime. Triển khai qua `install.sh`, backup tại `/home/voron/printer_data/config_backups/config-install-20261224-212954-W9IM3F`.
+- **Restart & Xác minh:** `POST /printer/restart` → `ok`; xác minh runtime: `state: ready`, `warnings: []`, `WGB1_MCU = 38.83 °C`, `WGB2_MCU = 35.08 °C`.
+
 ## Nhật ký 2026-12-24 20:56 +07 — Triển khai `614eb88` (`MA-47`, `MA-49`) lên Mode A
 
 - **Dry-run & Triển khai:** Pull `614eb88` trên `voron-local`, `VORON_DEPLOY_DRY_RUN=1` xác nhận chỉ thay đổi nội dung `Printer-Setup/print-macros.cfg`, giữ nguyên `SAVE_CONFIG` và 0 diff runtime. Triển khai bằng `install.sh`, backup tại `/home/voron/printer_data/config_backups/config-install-20261224-205544-Qc6O9c`.

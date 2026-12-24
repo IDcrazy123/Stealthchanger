@@ -4,10 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
-### 2026-12-24 — Cảm biến nhiệt độ `WGB1_MCU`/`WGB2_MCU` & chuẩn hóa tiếng Anh GitHub (local)
+### 2026-12-24 — Cảm biến nhiệt độ `WGB1_MCU`/`WGB2_MCU` & chuẩn hóa tiếng Anh (`7b6c752`)
 
 - Xác minh `wgb1`/`wgb2` (`stm32f446xx`) hỗ trợ `temperature_mcu` trong Klipper `v0.14.0-17`; bổ sung `[temperature_sensor WGB1_MCU]` và `[temperature_sensor WGB2_MCU]` vào `config/Printer-Setup/BoxTurtle/wgb5.cfg`.
-- Chuyển toàn bộ `README.md` và các thông báo còn sót trong `config/Printer-Setup/extras/tool-temp-bench.cfg` sang tiếng Anh chuẩn cho GitHub (`validate_repo.py` 5/5 PASS, `unittest` 60/60 PASS). Chưa push và chưa deploy lên `voron-local`.
+- Chuyển toàn bộ `README.md` và các thông báo còn sót trong `config/Printer-Setup/extras/tool-temp-bench.cfg` sang tiếng Anh (giữ đồng nhất tiếng Anh trên cả GitHub và CM4).
+- Đã push `7b6c752` lên `origin/main`, triển khai lên `voron-local` (backup `config-install-20261224-212954-W9IM3F`), restart Klipper và xác minh: `state: ready`, `0 warnings`, `WGB1_MCU = 38.83 °C`, `WGB2_MCU = 35.08 °C`.
 
 ### 2026-12-24 — Sửa 2 điểm P2 cuối Vòng 3 (`MA-47`, `MA-49`)
 
