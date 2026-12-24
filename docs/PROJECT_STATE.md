@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-24 20:32 +07:00
+- **Last Updated:** 2026-12-24 20:50 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
 - **Current Git Branch / Commit:** `fix/macro-audit-batch-2-3` (`c994d7f` + doc tổng duyệt pre-push; 13 commit phía trước `origin/main`: gồm 10 commit `KI-012`–`KI-015` + 3 commit Macro Audit & Đợt 1–3). Checkout Pi `79e89ef` cùng nội dung `config/` với `9767e08`.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -90,6 +90,8 @@
 - [x] **Sửa lỗi Macro Đợt 1 (`2026-12-24 20:15 +07`, local trên `fix/macro-audit-batch-1`):** Đã sửa `MA-01` (`toolchanger-config.cfg`), `MA-05`/`MA-06`/`MA-07`/`MA-08` (`print-macros.cfg`, `fans-leds.cfg`), `MA-16` (`calibration-probe.cfg`) và bổ sung 13 unit test Jinja2 tại `tests/test_macro_audit_batch1.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 37/37 PASS. Chưa push GitHub và chưa deploy lên `voron-local`.
 - [x] **Sửa lỗi Macro Đợt 2 & 3 (`2026-12-24 20:22 +07`, local trên `fix/macro-audit-batch-2-3`):** Đã hoàn tất Đợt 2 (`MA-04` thêm `CONFIRM_TOOL_RECOVERY`, `MA-19` giữ nút 1.2–6.0s cho Mode B trong `_WGB_BTN_DISPATCH`) và Đợt 3 (`MA-02`, `MA-15`, `MA-17`, `MA-20`, `MA-21`, `MA-22`, `MA-23`) kèm 9 unit test Jinja2 tại `tests/test_macro_audit_batch2_3.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 46/46 PASS. Chưa push GitHub và chưa deploy lên `voron-local`.
 - [x] **Tổng duyệt & Đánh giá rủi ro trước khi Push GitHub (`2026-12-24 20:32 +07`, chỉ đọc Pi):** Xác nhận `validate_repo.py` 5/5 PASS, `unittest` 46/46 PASS, `klippy-env` trên Pi dùng Python `3.11.2` + Jinja2 `2.11.3`, `SET_PRESSURE_ADVANCE EXTRUDER=...` có hỗ trợ mux command trong Klipper `v0.14.0-17`, không lộ CAN UUID/secret, máy in `voron-local` vẫn đang in ổn định `Boxturtle_ABS_1h42m.gcode` trên `T4` (`ready`, Mode A). Ghi nhận lưu ý tách nhánh khi push (`fix/macro-audit-batch-2-3` đang chứa 10 commit `KI-012`–`KI-015` + 3 commit Macro Audit; thư mục `tests/staging/` chưa track được giữ nguyên ngoài commit).
+- [x] **Hậu kiểm toàn diện 9 nhóm Macro — Vòng 2 (`2026-12-24 20:40 +07`, chỉ đọc — tổng hợp lỗi trước sửa sau):** Rà soát lại toàn bộ mã nguồn macro trên `fix/macro-audit-batch-2-3` (`2da650c`) sau các bản vá Đợt 1–3; bổ sung 23 phát hiện mới (`MA-24`–`MA-46`: **6 P1**, **14 P2**, **3 P3**) vào [`docs/MACRO_AUDIT_2026-12-24.md`](MACRO_AUDIT_2026-12-24.md). Nổi bật: phát hiện **regression P1 `MA-35`** từ bản vá `MA-15` (`_PRIME_LINES_TOOL` bỏ qua `INITIAL_TOOL` khi sensor trống khiến `PRINT_START` vào lớp 1 với sai đầu in/đầu nguội) và **lỗ hổng an toàn nhiệt P1 `MA-32`** (`_TOOL_CRASH_SAFE_PAUSE` không tắt hotend khi rơi đầu in, sai lệch so với `docs/MACROS.md`). Không sửa `.cfg` và không tác động production (`voron-local` đang in `Boxturtle_ABS_1h42m.gcode`).
+- [x] **Sửa lỗi Macro Vòng 2 / Đợt 4 (`2026-12-24 20:50 +07`, local trên `fix/macro-audit-batch-2-3`):** Đã sửa toàn bộ 6 mục P1 (`MA-35`, `MA-32` tắt ngay hotend các tool giữ bàn nhiệt + đặt `RESUME.idle_state=True`, `MA-26`, `MA-27`, `MA-28`, `MA-44`) cùng 11 mục P2/P3 liên quan (`MA-11`, `MA-24`, `MA-25`, `MA-29`, `MA-30`, `MA-31`, `MA-36`, `MA-37`, `MA-39`, `MA-45`, `MA-46`), bổ sung 12 unit test tại `tests/test_macro_audit_round2.py` và cập nhật `tests/test_macro_audit_batch2_3.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 58/58 PASS. Chưa push GitHub và chưa deploy lên `voron-local`.
 
 ## In Progress
 
@@ -101,7 +103,7 @@
 2. BLOCKED Mode B cho đến khi áp bản vá và nghiệm thu KI-012 (AFC PAUSE/RESUME), xác minh KI-013, đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
 3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
 4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
-5. Chờ phê duyệt merge/push toàn bộ Đợt 1–3 (`fix/macro-audit-batch-2-3`, đã sửa 15 mục `MA-01..23` có thể vá bằng macro, `unittest` 46/46 PASS) và triển khai lên `voron-local` khi máy rảnh theo [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).
+5. Chờ người vận hành phê duyệt push/merge toàn bộ Đợt 1–4 trên nhánh `fix/macro-audit-batch-2-3` (`validate_repo.py` 5/5 PASS, `unittest` 58/58 PASS) và triển khai lên `voron-local` khi máy rảnh theo [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Known Issues & Blockers
 

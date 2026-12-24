@@ -86,8 +86,8 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         self.assertIn("M109.9999 S210", out_with_ext)
         self.assertNotIn("D4", out_with_ext)
 
-    # --- MA-15: Prime lines filament sensor guard ---
-    def test_ma15_prime_lines_tool_skips_when_filament_sensor_empty(self):
+    # --- MA-15 / MA-35: Prime lines filament sensor guard aborts safely ---
+    def test_ma15_prime_lines_tool_aborts_when_filament_sensor_empty(self):
         prime_tool = load_macro("Printer-Setup/prime-lines.cfg", "_PRIME_LINES_TOOL")
         p = five_tool_printer()
         p["gcode_macro PRIME_LINES"] = {
@@ -100,14 +100,13 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         }
         p["toolhead"]["axis_minimum"] = {"x": 0.0, "y": 0.0, "z": 0.0}
         p["filament_switch_sensor filament_sensor_T2"] = {"enabled": True, "filament_detected": False}
-        out = prime_tool.render(
-            printer=p,
-            params={"T": 2, "TEMP": 220, "SLOT": 1, "COUNT": 2},
-            action_raise_error=reject,
-        )
-        self.assertIn("RESPOND TYPE=error", out)
-        self.assertIn("Skipped T2", out)
-        self.assertNotIn("M109 T2", out)
+        with self.assertRaises(ValueError) as ctx:
+            prime_tool.render(
+                printer=p,
+                params={"T": 2, "TEMP": 220, "SLOT": 1, "COUNT": 2, "FINAL": 1},
+                action_raise_error=reject,
+            )
+        self.assertIn("T2 filament sensor reports empty", str(ctx.exception))
 
     # --- MA-17: BED_FAN_OFF / ON warnings during dryer or active print ---
     def test_ma17_bed_fan_warns_when_dryer_or_print_active(self):
@@ -149,15 +148,18 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         self.assertIn("RESPOND TYPE=error", out_no_afc)
         self.assertIn("AFC is not loaded", out_no_afc)
 
-    # --- MA-21: MEASURE_TOOL_HEATUP sets is_running after park ---
-    def test_ma21_heatup_bench_claims_is_running_after_park_moves(self):
+    # --- MA-21 / MA-44: MEASURE_TOOL_HEATUP defers is_running=1 to _TOOL_HEATUP_START_TIMER ---
+    def test_ma21_heatup_bench_claims_is_running_after_park_and_wait(self):
         bench = load_macro("Printer-Setup/extras/tool-temp-bench.cfg", "MEASURE_TOOL_HEATUP")
+        start_timer = load_macro("Printer-Setup/extras/tool-temp-bench.cfg", "_TOOL_HEATUP_START_TIMER")
         p = five_tool_printer()
         p["extruder"]["temperature"] = 150.0
         p["toolhead"]["position"] = [100.0, 150.0, 15.0]
         p["toolhead"]["axis_minimum"] = {"x": 0.0, "y": 0.0, "z": 0.0}
         p["gcode_move"] = {"homing_origin": {"x": 0.0, "y": 0.0, "z": 0.0}}
-        p["gcode_macro _TOOL_HEATUP_VARS"] = {"is_running": 0}
+        p["gcode_macro _TOOL_HEATUP_VARS"] = {
+            "is_running": 0, "abort_requested": 0, "extruder": "extruder", "target_temp": 220.0
+        }
         p["gcode_macro CLEAN_NOZZLE"] = {"purge_x": 50.0, "purge_y": 0.0, "safe_z": 15.0}
         p["configfile"]["settings"]["extruder"] = {"max_temp": 300.0}
         out = bench.render(
@@ -166,7 +168,11 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
             action_raise_error=reject,
         )
         self.assertLess(out.index("RESTORE_GCODE_STATE NAME=heatup_bench_park_state"),
-                        out.index("VARIABLE=is_running VALUE=1"))
+                        out.index("VARIABLE=abort_requested VALUE=0"))
+        self.assertNotIn("VARIABLE=is_running VALUE=1", out)
+        out_timer = start_timer.render(printer=p, action_raise_error=reject)
+        self.assertIn("VARIABLE=is_running VALUE=1", out_timer)
+        self.assertIn("UPDATE_DELAYED_GCODE ID=_TOOL_HEATUP_TIMER DURATION=0.5", out_timer)
 
     # --- MA-22: TEST_SPEED defaults Y_MIN >= 120 on StealthChanger ---
     def test_ma22_test_speed_defaults_y_min_to_safe_y_and_prints_restore_hint(self):

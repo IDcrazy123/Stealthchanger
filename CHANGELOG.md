@@ -4,6 +4,21 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Sửa lỗi Macro Vòng 2 / Đợt 4 (`fix/macro-audit-batch-2-3`)
+
+- **MA-35 & MA-36 (`config/Printer-Setup/prime-lines.cfg`):** Sửa regression P1 từ `c994d7f`: `_PRIME_LINES_TOOL` gọi `action_raise_error` thay vì âm thầm bỏ qua khi cảm biến báo hết sợi (tránh vào lớp 1 bằng sai tool/đầu nguội), đồng thời bổ sung `VERIFY_TOOL_DETECTED T={t}` ngay sau `T{t}`.
+- **MA-32 & MA-11 (`config/Printer-Setup/tool-crash.cfg`):** Khi `tool_crash` kích hoạt `_TOOL_CRASH_SAFE_PAUSE`, lập tức tắt nhiệt toàn bộ tool hotend (giữ nguyên bàn nhiệt để có thể resume) và đặt `RESUME.idle_state = True` để `RESUME` tự gia nhiệt lại an toàn; bỏ `_CLIENT_RETRACT` khi crash xảy ra trong `PRINT_START` (`starting`) hoặc khi đầu phun chưa đủ nhiệt.
+- **MA-26, MA-27, MA-28, MA-29, MA-30, MA-31 (`config/Printer-Setup/print-macros.cfg`):** Xóa `SET_PRESSURE_ADVANCE ADVANCE=0` trần trong `PRINT_END` và `_CUSTOM_CANCEL_CLEANUP` (để `_PRINT_FINISH_TOOL_SHUTDOWN` reset an toàn theo từng `EXTRUDER=`); thêm `INITIALIZE_TOOLCHANGER` + `_REQUIRE_TOOL_STATE` trước `G28` trong `G32`; tách thông báo `CANCEL_PRINT` rõ ràng khi `paused_tool == -1` trong `_CONFIRM_TOOL_RECOVERY_VERIFY`; yêu cầu `_PRINT_STATE == "printing"` trong `_FILAMENT_RUNOUT_HANDLE`; chặn `PRINT_START` khi KTC đang `initializing`/`changing`; đồng bộ guard `is defined` cho `_TOOL_RECOVERY`.
+- **MA-44 (`config/Printer-Setup/extras/tool-temp-bench.cfg`):** Tách biến `abort_requested` và dời `is_running = 1` vào `_TOOL_HEATUP_START_TIMER` để lỗi trong `TEMPERATURE_WAIT` không làm kẹt khóa `is_running = 1`.
+- **MA-24, MA-25, MA-37, MA-39, MA-45, MA-46 (`toolchanger-config.cfg`, `calibration-probe.cfg`, `fans-leds.cfg`, `filament-dryer.cfg`, `test-speed.cfg`):** Giữ `_TOOL_RECOVERY` trong `after_change_gcode` khi không ở `idle`; chặn `calibrating` ở `TOOL_ALIGN_*`/`TOOL_BED_MESH_CALIBRATE`; gỡ `START_CRASH_DETECTION` khỏi `[axiscope] finish_gcode`; chuẩn hóa `|lower` ở `_RESUME_LED_SYNC`; khôi phục LED active tool sau `STOP_DRYER`; kiểm tra KTC + `VERIFY_TOOL_DETECTED` trong `TEST_SPEED`/`TEST_Z_SPEED`.
+- Thêm 12 unit test Jinja2 tại `tests/test_macro_audit_round2.py` và cập nhật `tests/test_macro_audit_batch2_3.py` (`validate_repo.py` 5/5 PASS, `unittest` 58/58 PASS). Chưa push và chưa deploy lên `voron-local`.
+
+### 2026-12-24 — Hậu kiểm toàn diện 9 nhóm Macro Vòng 2 (`fix/macro-audit-batch-2-3`, chỉ đọc)
+
+- Bổ sung mục **Vòng 2** vào [`docs/MACRO_AUDIT_2026-12-24.md`](docs/MACRO_AUDIT_2026-12-24.md) đánh giá độc lập toàn bộ 9 nhóm macro trên commit `2da650c` (sau các bản vá Đợt 1–3), tổng hợp thêm 23 điểm rủi ro (`MA-24`–`MA-46`: 6 P1, 14 P2, 3 P3) theo nguyên tắc tổng hợp lỗi trước, sửa sau.
+- Phát hiện **regression P1 (`MA-35`)** trong `config/Printer-Setup/prime-lines.cfg` từ commit `c994d7f` (`_PRIME_LINES_TOOL` âm thầm skip `INITIAL_TOOL` khi cảm biến báo hết sợi) và **lỗ hổng an toàn nhiệt P1 (`MA-32`)** trong `config/Printer-Setup/tool-crash.cfg` (`_TOOL_CRASH_SAFE_PAUSE` không tắt hotend khi rơi đầu in, sai lệch với `docs/MACROS.md`).
+- Cập nhật `docs/PROJECT_STATE.md`. Chưa sửa file `.cfg` và chưa tác động production (`voron-local` đang in `Boxturtle_ABS_1h42m.gcode`).
+
 ### 2026-12-24 — Tổng duyệt & Đánh giá rủi ro trước khi Push (`fix/macro-audit-batch-2-3`)
 
 - Đối chiếu toàn bộ 13 commit (34 tệp) vượt trước `origin/main`, kiểm tra tương thích Python `3.11.2` / Jinja2 `2.11.3` và xác minh trực tiếp mux command `SET_PRESSURE_ADVANCE EXTRUDER=...` trên Klipper `v0.14.0-17` của `voron-local` (chỉ đọc).

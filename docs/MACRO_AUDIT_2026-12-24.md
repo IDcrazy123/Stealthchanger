@@ -190,3 +190,127 @@ Tuy nhiên, qua rà soát sâu 9 nhóm macro, phát hiện **23 điểm rủi ro
 - **Đợt 3 (Hoàn thiện extras & chuẩn mã nguồn):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-2-3`, `tests/test_macro_audit_batch2_3.py` PASS, chưa deploy]** Sửa **MA-21**, **MA-22**, **MA-02**, **MA-15**, **MA-17**, **MA-20**, **MA-23**.
 
 > **Lưu ý:** Toàn bộ Đợt 1–3 đã được sửa và kiểm thử tĩnh/Jinja2 (`validate_repo.py` 5/5, `unittest` 46/46) ở môi trường phát triển cục bộ (`fix/macro-audit-batch-2-3`), **chưa push GitHub, chưa triển khai lên `voron-local` và chưa thử nghiệm phần cứng thực tế**. Các mục còn lại (`MA-03`, `MA-09`, `MA-10`, `MA-11`, `MA-12`, `MA-13`, `MA-14`, `MA-18`) là giới hạn kiến trúc/thiết kế hoặc đã được giảm thiểu gián tiếp qua `MA-06`.
+
+---
+
+## Vòng 2 — Hậu kiểm toàn diện 9 nhóm Macro (sau Đợt 1–3, commit `2da650c`)
+
+> **Mục tiêu:** Rà soát độc lập toàn bộ mã nguồn macro hiện hành trên nhánh `fix/macro-audit-batch-2-3` (`2da650c`) sau khi áp các bản vá Đợt 1–3, nhằm đánh giá từng phần lần lượt, kiểm chứng hồi quy (regression) từ các bản vá trước và tổng hợp đầy đủ rủi ro phát sinh khi hoạt động **trước khi sửa tiếp**.
+> **Trạng thái sản xuất tại thời điểm kiểm tra (`2026-12-24 20:30 +07`):** Máy in `voron-local` (`192.168.1.43`) ở checkout `79e89ef` (Mode A), đang in `Boxturtle_ABS_1h42m.gcode` (`print_stats.state = printing`). Không sửa `.cfg` và không tác động production.
+> **Kết quả tóm tắt Vòng 2:** Phát hiện thêm **23 điểm mới / hồi quy / chưa đóng triệt để (`MA-24`–`MA-46`)**, gồm **6 P1** (trong đó có **1 regression nghiêm trọng `MA-35`** từ bản vá `MA-15` ở Đợt 3 và **1 lỗ hổng an toàn nhiệt `MA-32`** trong `_TOOL_CRASH_SAFE_PAUSE`), **14 P2**, và **3 P3**.
+
+### Phần 1 (Vòng 2): Toolchanger Hooks, Nhiệt độ & Alignment (`toolchanger-config.cfg`, `T0..T4.cfg`)
+
+- **Xác minh bản vá Vòng 1:** `MA-01` và `MA-02` đã hoạt động đúng thiết kế trên nhánh local; `MA-03` (`G4 P10` dwell) giữ nguyên.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-24** | **P2** | `toolchanger-config.cfg:148-155` (`after_change_gcode`) | Nhánh sửa `MA-01` chỉ giữ `_TOOL_RECOVERY = 1` khi `ps == "paused"` hoặc `is_paused`. Nếu `tool_crash` / `error_gcode` đặt `_TOOL_RECOVERY = 1` trong lúc `ps == "starting"` (hoặc sau khi người dùng gõ tay `CLEAR_PAUSE`), bất kỳ lần đổi tool nào vẫn tự xóa `_TOOL_RECOVERY = 0`. | Mất khóa bảo vệ recovery trong tình huống biên ngoài trạng thái `paused`. | Chỉ cho phép `after_change_gcode` tự xóa `_TOOL_RECOVERY` khi `ps == "idle"` (hoặc bỏ hẳn việc tự xóa trong `after_change_gcode`, buộc qua `CONFIRM_TOOL_RECOVERY` / `_RESUME_FINALIZE` / `PRINT_END` / `CANCEL_PRINT`). |
+| **MA-25** | **P2** | `toolchanger-config.cfg:317, 353, 405, 456` (`TOOL_ALIGN_*`, `TOOL_BED_MESH_CALIBRATE`) | `print_busy` chỉ kiểm `["starting", "printing", "paused"]`, chưa chặn khi `phase == "calibrating"`; đồng thời sau nhánh `print_busy` vẫn dùng `action_raise_error` cho các guard khác. | Có thể kích hoạt nhầm align/mesh khi đang trong phiên `CALIBRATE_Z_OFFSETS`. | Bổ sung `calibrating` vào điều kiện chặn cho 4 macro này. |
+
+### Phần 2 (Vòng 2): Print Lifecycle, Homing/QGL, Pause/Resume/Cancel & Runout (`print-macros.cfg`)
+
+- **Xác minh bản vá Vòng 1:** `MA-04`, `MA-05`, `MA-06`, `MA-07`, `MA-08` đã triển khai local; `MA-09` vẫn mở.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-26** | **P1** | `print-macros.cfg:549, 1018` (`PRINT_END`, `_CUSTOM_CANCEL_CLEANUP`) | Gọi trần `SET_PRESSURE_ADVANCE ADVANCE=0` (không truyền `EXTRUDER=`) trước khi kiểm tra `printer.toolhead.extruder != ""`. Nếu shuttle đang rỗng (không có extruder active), lệnh có thể bắn `gcode:command_error` và **ngắt ngang** toàn bộ `PRINT_END` / `_CUSTOM_CANCEL_CLEANUP` — vô hiệu hóa bản vá `MA-05`. | Bỏ qua `_PRINT_FINISH_TOOL_SHUTDOWN`, `CLEAR_PAUSE`, `bed_fan_off_delay` và LED khi kết thúc/hủy lúc shuttle rỗng. | Xóa lời gọi trần ở dòng 549 và 1018 (hoặc bọc guard `if printer.toolhead.extruder != ""`), vì `_PRINT_FINISH_TOOL_SHUTDOWN` đã reset `SET_PRESSURE_ADVANCE EXTRUDER=... ADVANCE=0` cho đủ 5 tool. |
+| **MA-27** | **P1** | `print-macros.cfg:89-96` (`G32`) | `G32` gọi trực tiếp `G28` rồi mới gọi `QUAD_GANTRY_LEVEL` (nơi mới có `INITIALIZE_TOOLCHANGER` + `_REQUIRE_TOOL_STATE`). | Nếu đầu in đang lắp lỏng hoặc lệch cảm biến trước khi bấm `G32`, máy vẫn chạy `G28` toàn trục trước khi phát hiện lệch KTC. | Gọi `INITIALIZE_TOOLCHANGER` và `_REQUIRE_TOOL_STATE` trong `G32` ngay trước `G28`. |
+| **MA-28** | **P1** | `print-macros.cfg:778-781` (`_CONFIRM_TOOL_RECOVERY_VERIFY`) | Nếu crash xảy ra giữa toolchange (khi `tool_number == -1`), `_PRINT_PAUSED` lưu `paused_tool = -1`. Khi gọi `CONFIRM_TOOL_RECOVERY`, điều kiện `expected < 0` chặn và in thông báo gây hiểu nhầm `mount original paused tool T-1`. | Người vận hành bối rối vì không có `T-1`, thực tế ca này bắt buộc `CANCEL_PRINT`. | Tách riêng nhánh `is_paused and expected < 0` để báo rõ: không xác định được tool trước khi crash, bắt buộc dùng `CANCEL_PRINT`. |
+| **MA-29** | **P2** | `print-macros.cfg:677-680` (`_FILAMENT_RUNOUT_HANDLE`) | Chỉ kiểm tra `print_stats.state == "printing"` mà **không kiểm tra `_PRINT_STATE.state == "printing"`** và `not pause_resume.is_paused`. | Trong lúc `PRINT_START` đang chạy (`print_stats == "printing"`, `_PRINT_STATE == "starting"`), nhiễu/thiếu sợi vượt 0.5 s trên `T0` sẽ gọi `PAUSE X=180 Y=120 Z_MIN=30` **ngay giữa `CLEAN_NOZZLE` hoặc `PRIME_LINES`**. | Yêu cầu `_PRINT_STATE.state == "printing"` và `not printer.pause_resume.is_paused` trong `_FILAMENT_RUNOUT_HANDLE` trước khi gọi `_FILAMENT_RUNOUT_PAUSE`. |
+| **MA-30** | **P2** | `print-macros.cfg:314-318` (`PRINT_START`) | Khác với `CALIBRATE_Z_OFFSETS` (tự khôi phục `stale_calibrating`), `PRINT_START` chưa chặn `toolchanger.status in ["initializing", "changing"]` (`MA-09`) và chưa tự phân biệt kẹt `starting` khi `print_stats` đã rảnh. | Nguy cơ xung đột khi bấm in đúng lúc KTC đang đổi tool thủ công; cần thao tác tay `RESET_PRINT_STATE` khi start lỗi trước đó. | Bổ sung chặn `toolchanger.status in ["initializing", "changing"]` đầu `PRINT_START` (`MA-09`). |
+| **MA-31** | **P2** | `print-macros.cfg:597, 713, 764` (`_PRINT_FINISH_DOCK_AND_PARK`, `PAUSE`, `CONFIRM_TOOL_RECOVERY`) | Truy cập `printer["gcode_macro _TOOL_RECOVERY"].required` không kiểm `is defined`, thiếu nhất quán với `PRINT_END` (dòng 539) và `_CUSTOM_CANCEL_CLEANUP` (dòng 1020). | Lỗi Jinja nếu `tool-crash.cfg` tạm bị gỡ/không nạp. | Thống nhất kiểm tra `if printer["gcode_macro _TOOL_RECOVERY"] is defined else 0`. |
+
+### Phần 3 (Vòng 2): Crash Detection & Recovery (`tool-crash.cfg`)
+
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-32** | **P1** | `tool-crash.cfg:79-122` (`_TOOL_CRASH_SAFE_PAUSE`) | **Sai lệch nghiêm trọng với tài liệu (`docs/MACROS.md`):** `_TOOL_CRASH_SAFE_PAUSE` **KHÔNG tắt bất kỳ heater nào** khi xảy ra `tool_crash`! Nó chỉ lưu `last_extruder_temp`, gọi `PAUSE_BASE`, `_PRINT_PAUSED` và `_CLIENT_RETRACT`. | **Rủi ro an toàn nhiệt:** Đầu in rơi/treo lệch khỏi shuttle nhưng hotend vẫn giữ **240–270 °C suốt 30 phút** cho đến khi `[idle_timeout]` 1800 s kích hoạt (nguy cơ chảy nhựa/hỏng dây/cháy cục bộ nếu đầu phun chạm cáp hoặc chi tiết in). | Tắt ngay nhiệt độ tất cả tool hotend trong `_TOOL_CRASH_SAFE_PAUSE` (giữ nguyên bàn nhiệt để có thể resume) và đặt `RESUME.idle_state = True` để `RESUME` tự gia nhiệt lại an toàn sau khi người vận hành lắp chắc đầu in. *(Cần người vận hành xác nhận trước khi sửa.)* |
+| **MA-11** | **P2** *(nâng từ P3)* | `tool-crash.cfg:93-118` (`_TOOL_CRASH_SAFE_PAUSE`) | Khi `tool_crash` hoặc `[toolchanger] error_gcode` kích hoạt trong `PRINT_START` (`_PRINT_STATE == "starting"`), handler vẫn gọi `PAUSE_BASE` + `_CLIENT_RETRACT` (có thể retract lúc đầu phun lạnh hoặc giữa chu trình chuẩn bị). | Lưu trạng thái pause sai giữa `PRINT_START`, dễ gây lỗi nếu người dùng cố `RESUME`. | Bỏ `_CLIENT_RETRACT` nếu `not printer[extruder].can_extrude` hoặc `_PRINT_STATE == "starting"`, và cảnh báo rõ nên chạy `CANCEL_PRINT` nếu crash xảy ra trong `PRINT_START`. |
+
+### Phần 4 (Vòng 2): Nozzle Cleaning (`nozzle-clean.cfg`)
+
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-33** | **P2** | `nozzle-clean.cfg:220-249` (`CLEAN_NOZZLE`) | Nếu `_CLEAN_NOZZLE_WIPE_PATH` hoặc `TEMPERATURE_WAIT` bị lỗi/ngắt sau khi bật `SET_FAN_SPEED SPEED=0.70/1.0`, các lệnh khôi phục `old_fan_speed` (dòng 238), LED `ready` và `RESTORE_GCODE_STATE` (dòng 249) bị bỏ qua. | Quạt part fan T0 kẹt ở 100%, LED kẹt màu `cleaning`, feed/flow override (`M220/M221`) không khôi phục. | Ghi nhận rủi ro kiến trúc Klipper (không có `try/finally`); đảm bảo `CANCEL_PRINT` luôn tắt đủ `T*_part_fan` (đã có ở `MA-08`). |
+| **MA-34** | **P2** | `nozzle-clean.cfg:224, 229, 233` (`CLEAN_NOZZLE`) | Chờ làm nguội bằng `TEMPERATURE_WAIT SENSOR=extruder MINIMUM={clean_temp - 2} MAXIMUM={clean_temp}` trong khi quạt part fan đang thổi 100% (`SPEED=1.0`). | Hotend TZ V6 nhiệt dung thấp dễ undershoot dưới `148 °C` khi quạt 100%, gây kéo dài thời gian chờ trước bước Touch. | Cân nhắc nới `MINIMUM={clean_temp - 5}` (145 °C) hoặc hạ quạt về 0.5 khi tiến gần `clean_temp` (chỉ áp dụng khi người dùng duyệt). |
+
+### Phần 5 (Vòng 2): Multi-Tool Prime Lines (`prime-lines.cfg`)
+
+- **Phát hiện REGRESSION NGHIÊM TRỌNG từ bản vá Đợt 3 (`MA-15`):**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-35** | **P1 (REGRESSION)** | `prime-lines.cfg:165-169` (`_PRIME_LINES_TOOL`, thêm bởi commit `c994d7f`) | Nhánh sửa `MA-15` âm thầm **bỏ qua toàn bộ thân `_PRIME_LINES_TOOL`** (`RESPOND TYPE=error ... Skipped T{t}`) khi cảm biến báo hết sợi. Nếu tool bị skip là `FINAL=1` (`INITIAL_TOOL`), lệnh `T{t}` và `M109` không chạy; nếu là `FINAL=0`, lệnh preheat `M104 T{next_t}` cũng bị bỏ qua. | **Cực kỳ nguy hiểm:** `PRIME_LINES` kết thúc mà **KHÔNG lắp `INITIAL_TOOL`** (shuttle vẫn giữ tool trước đó đang ở standby 150 °C + retract 5 mm, hoặc giữ `T0` từ bước Touch), rồi `PRINT_START` lập tức đặt `_PRINT_STATE='printing'` và **in lớp 1 bằng sai đầu in / đầu in nguội!** | Đổi nhánh phát hiện hết sợi trong `_PRIME_LINES_TOOL` từ âm thầm `Skipped` sang `action_raise_error` (chặn vào lớp 1 an toàn vì ở giai đoạn `starting`/`idle`, chưa vào `printing`), để không bao giờ để sai tool trên shuttle. |
+| **MA-36** | **P2** | `prime-lines.cfg:193-204` (`_PRIME_LINES_TOOL`) | Không gọi `VERIFY_TOOL_DETECTED T={t}` trước khi hạ đầu phun xuống `Z=0.28` để vẽ prime line (nếu gọi độc lập khi tool đã sẵn trên shuttle thì không có `pickup_path` verify). | Nguy cơ hạ Z khi cảm biến gắn đầu in chưa được xác nhận lại. | Bổ sung `VERIFY_TOOL_DETECTED T={t}` ngay sau `T{t}` trong `_PRIME_LINES_TOOL`. |
+
+### Phần 6 (Vòng 2): Calibration & Axiscope (`calibration-probe.cfg`)
+
+- **Xác minh bản vá Vòng 1:** `MA-16` (`stale_calibrating`) hoạt động tốt.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-37** | **P2** | `calibration-probe.cfg:117-122` (`[axiscope] finish_gcode`) | `finish_gcode` gọi `START_CRASH_DETECTION` sau khi hiệu chuẩn xong và máy trở về trạng thái `idle`. | Ngược với quy ước toàn hệ thống (`PRINT_END`/`CANCEL_PRINT` tắt crash detection khi `idle`). Chạm hoặc tháo đầu in sau hiệu chuẩn sẽ kích hoạt spam cảnh báo `Tool crash detected outside an active print`. | Gỡ `START_CRASH_DETECTION` khỏi `[axiscope] finish_gcode` (chỉ bật khi bắt đầu in hoặc resume). |
+| **MA-38** | **P3** | `calibration-probe.cfg:114-116` (`[axiscope] after_pickup_gcode`) | `M109 S150` dùng deadband ±2 °C (có thể probe ở 152 °C) và các tool đã probe xong được KTC giữ ở standby 150 °C cho tới `finish_gcode`. | Chấp nhận được, chỉ cần ghi nhận khi vận hành hiệu chuẩn lâu. | Giữ nguyên hoặc cân nhắc hạ nhiệt tool đã probe xong nếu thời gian hiệu chuẩn dài. |
+
+### Phần 7 (Vòng 2): Fans & LED State Machine (`fans-leds.cfg`)
+
+- **Xác minh bản vá Vòng 1:** `MA-17` đã sửa đúng; `MA-18` giữ nguyên.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-39** | **P3** | `fans-leds.cfg:429` (`_RESUME_LED_SYNC`) | So sánh `ps == "printing"` không có `|lower`, thiếu nhất quán với các macro khác. | Rủi ro rất thấp (chỉ ảnh hưởng nếu có nơi ghi hoa thường khác). | Chuẩn hóa `|string|lower`. |
+| **MA-40** | **P3** | `fans-leds.cfg:109-111` (`bed_fan_off_delay`) | Nếu người dùng bật `bed_fan` trực tiếp qua thanh trượt Mainsail (`SET_FAN_SPEED`) trong vòng 180 s sau `PRINT_END`/`CANCEL_PRINT` (không qua `BED_FAN_ON`), `bed_fan_off_delay` vẫn kích hoạt và tắt quạt. | Tắt quạt ngoài ý muốn nếu thao tác bằng slider UI ngay sau khi in xong. | Giữ nguyên (hành vi có tài liệu); khuyến nghị bật quạt bằng `BED_FAN_ON` hoặc `START_DRYER`. |
+
+### Phần 8 (Vòng 2): BoxTurtle Legacy & AFC Mode A/B (`BoxTurtle/*`, `AFC/*`)
+
+- **Xác minh bản vá Vòng 1:** `MA-19` và `MA-20` đã sửa trên nhánh local.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-41** | **P2** | `BoxTurtle/wgb5.cfg:34-49` (`_WGB_BTN_DISPATCH`) | Khi máy đang in/pause ở Mode B, `_WGB_BTN_DISPATCH` vẫn cập nhật `afc_down` ở cạnh `DOWN` và in `[AFC_BTN] L{n}: hold 1.2-6.0s to eject` nếu nhả sớm (`< 1.2 s`), thay vì báo máy đang bận ngay. | Gây hiểu nhầm cho người vận hành (tưởng có thể giữ nút để eject khi đang in, thực tế sau 1.2 s mới bị `_AFC_BTN_PRESS` từ chối). | Khi máy bận (`print_stats`/`_PRINT_STATE`/paused), báo `[AFC_BTN] Printer busy` gọn hơn hoặc giữ nguyên hành vi chặn ở `_AFC_BTN_PRESS` kèm ghi chú. |
+| **MA-42** | **P2** | `BoxTurtle/bt-controls.cfg:57`, `AFC/AFC.cfg:73`, `AFC_Hardware.cfg:341` (`_BT_KEY`, `afc_welcome`, `_AFC_BTN_PRESS`) | Cả 3 macro chỉ cho phép `print_stats.state in ["standby", "complete", "cancelled"]` — **thiếu `"error"`** (khác với `TEST_SPEED`, `START_DRYER`, `CLEAN_NOZZLE`, `CALIBRATE_Z_OFFSETS`). | Sau một bản in kết thúc với trạng thái `error`, toàn bộ nút bấm vật lý BoxTurtle (cả Mode A lẫn Mode B) bị khóa cho tới khi `CANCEL_PRINT` / `SDCARD_RESET_FILE`. | Xem xét bổ sung `"error"` (chỉ khi `not is_paused`, `phase == "idle"`, `recovery == 0`) hoặc tài liệu hóa rõ cần `CANCEL_PRINT` sau job lỗi. |
+| **MA-43** | **P3** | `BoxTurtle/legacy-tool-sensors.cfg:22, 43, 64, 85, 106` (`_FILTER_RUNOUT_T0..T4`) | Nhánh fallback `elif` không kiểm `_PRINT_STATE.state == "printing"` (tương tự `MA-29`), nhưng không chạy khi `print-macros.cfg` được nạp. | Không ảnh hưởng cấu hình production hiện tại. | Bổ sung kiểm `_PRINT_STATE` nếu tách file dùng độc lập. |
+
+### Phần 9 (Vòng 2): Optional Diagnostic Extras (`filament-dryer.cfg`, `test-speed.cfg`, `tool-temp-bench.cfg`)
+
+- **Xác minh bản vá Vòng 1:** `MA-22` và `MA-23` đã sửa ổn; **`MA-21` chưa đóng triệt để (`MA-44`)**.
+- **Rủi ro phát hiện thêm:**
+
+| Mã | Mức độ | Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-44** | **P1** | `extras/tool-temp-bench.cfg:199-227` (`MEASURE_TOOL_HEATUP`) | Bản vá `MA-21` đã dời `is_running = 1` xuống sau bước park (dòng 200), nhưng **vẫn nằm trước `TEMPERATURE_WAIT`** (dòng 215, 224). Nếu `TEMPERATURE_WAIT` gặp lỗi heater/sensor hoặc bị ngắt trước `_TOOL_HEATUP_START_TIMER`, timer không chạy nhưng `is_running` **vẫn kẹt ở `1`**. | Khóa toàn bộ macro bảo trì (`PRINT_START`, `CLEAN_NOZZLE`, `START_DRYER`, `TEST_SPEED`, `CALIBRATE_Z_OFFSETS`) cho tới khi chạy tay `STOP_TOOL_HEATUP`. | Đặt `is_running = 1` trong `_TOOL_HEATUP_START_TIMER` (ngay trước khi bật timer) hoặc tách cờ `is_preparing` riêng kèm nhắc `STOP_TOOL_HEATUP` trong mọi thông báo khóa. |
+| **MA-45** | **P2** | `extras/filament-dryer.cfg:314, 513-522` (`STOP_DRYER`, `_SET_LED_STATUS_DRYING_COMPLETE`) | Khi chạy `START_DRYER PARK=0` (vẫn gắn tool trên shuttle), lúc `STOP_DRYER` hoàn thành chỉ gọi `_ALL_TOOLHEADS_LED_SET STATE=standby` mà không gọi `_SET_ACTIVE_TOOL_READY`. | Tool đang gắn trên shuttle hiển thị LED `standby` (xanh tối) thay vì `ready` (trắng ấm). | Gọi thêm `_SET_ACTIVE_TOOL_READY` trong `_SET_LED_STATUS_DRYING_COMPLETE`. |
+| **MA-46** | **P2** | `extras/test-speed.cfg:128-179` (`TEST_SPEED`) | Không gọi `VERIFY_TOOL_DETECTED` trước/sau bài test tốc độ cao và chạy `G28 X Y` khi ở `Z = BOUND + 10` (mặc định 30 mm) mà không kiểm tra trạng thái KTC `status == "ready"`. | Nếu đầu in đang lỏng hoặc KTC chưa ready khi chạy test rung mạnh ở `350 mm/s` / `7000 mm/s²`, có nguy cơ rơi đầu in. | Kiểm tra `toolchanger.status == "ready"` và `active == detected` (và `VERIFY_TOOL_DETECTED` nếu `active >= 0`) trong preflight của `TEST_SPEED`/`TEST_Z_SPEED`. |
+
+---
+
+### Bảng Tổng hợp Ưu tiên Vòng 2 (Cần xử lý trước khi Merge/Deploy `fix/macro-audit-batch-2-3`)
+
+| Ưu tiên | Mã | Tệp | Tóm tắt ngắn gọn | Bắt buộc trước Merge/Deploy? |
+|---|---|---|---|---|
+| **P1 (BLOCKER)** | **MA-35** | `prime-lines.cfg` | **Regression từ `c994d7f`:** skip `INITIAL_TOOL` khi hết sợi khiến `PRINT_START` vào lớp 1 với **sai đầu in / đầu nguội** | **BẮT BUỘC sửa trước khi merge/deploy** |
+| **P1 (SAFETY)** | **MA-32** | `tool-crash.cfg` | `_TOOL_CRASH_SAFE_PAUSE` **không tắt hotend** khi rơi đầu in (giữ 240–270 °C tới 30 phút), sai lệch tài liệu | **Rất nên sửa (chờ xác nhận người vận hành)** |
+| **P1** | **MA-26** | `print-macros.cfg` | `SET_PRESSURE_ADVANCE ADVANCE=0` trần lúc shuttle rỗng có thể ngắt `PRINT_END` / `_CUSTOM_CANCEL_CLEANUP` | **Nên sửa trước khi deploy** |
+| **P1** | **MA-27** | `print-macros.cfg` | `G32` chạy `G28` trước khi kiểm tra `INITIALIZE_TOOLCHANGER` + `_REQUIRE_TOOL_STATE` | **Nên sửa trước khi deploy** |
+| **P1** | **MA-28** | `print-macros.cfg` | `CONFIRM_TOOL_RECOVERY` báo `mount original paused tool T-1` khi crash giữa toolchange | **Nên sửa trước khi deploy** |
+| **P1** | **MA-44** | `extras/tool-temp-bench.cfg` | `MA-21` chưa đóng triệt để: `is_running = 1` vẫn đặt trước `TEMPERATURE_WAIT` | Nên sửa (khi dùng extra) |
+| **P2** | **MA-29, MA-37, MA-11, MA-24, MA-25, MA-30, MA-31, MA-36, MA-41, MA-42, MA-45, MA-46, MA-33, MA-34** | Nhiều file | Runout pause giữa `PRINT_START` (`MA-29`), `axiscope` bật lại crash detection khi idle (`MA-37`), guard `G32`/`TEST_SPEED`/KTC/button state | Gom vào đợt sửa sau khi chốt P1 |
+| **P3** | **MA-38, MA-39, MA-40, MA-43** | Nhiều file | Chuẩn hóa `|lower`, tài liệu hóa `bed_fan_off_delay` & deadband `M109 S150` | Tùy chọn |
+
+### Trạng thái thực hiện Vòng 2 (`2026-12-24`)
+
+- **Đợt 4 — Toàn bộ P1 Vòng 2 + P2 liên quan:** **[ĐÃ SỬA LOCAL trên `fix/macro-audit-batch-2-3`, `validate_repo.py` 5/5 PASS, `unittest` 58/58 PASS, chưa push/deploy]**
+  - **P1 đã sửa:** `MA-35` (`prime-lines.cfg`), `MA-32` (`tool-crash.cfg` — tắt ngay nhiệt tất cả tool hotend khi `tool_crash`, giữ bàn nhiệt, đặt `RESUME.idle_state = True`), `MA-26`/`MA-27`/`MA-28` (`print-macros.cfg`), `MA-44` (`tool-temp-bench.cfg` — tách `abort_requested`, chỉ đặt `is_running = 1` trong `_TOOL_HEATUP_START_TIMER`).
+  - **P2/P3 đã sửa:** `MA-11` (`tool-crash.cfg`), `MA-24`/`MA-25` (`toolchanger-config.cfg`), `MA-29`/`MA-30`/`MA-31` (`print-macros.cfg`), `MA-36` (`prime-lines.cfg`), `MA-37` (`calibration-probe.cfg`), `MA-39` (`fans-leds.cfg`), `MA-45` (`filament-dryer.cfg`), `MA-46` (`test-speed.cfg`).
+  - **Kiểm thử bổ sung:** `tests/test_macro_audit_round2.py` (12 test) + cập nhật `tests/test_macro_audit_batch2_3.py` (`test_ma15`, `test_ma21`).
+  - **Còn giữ nguyên / không cần đổi:** `MA-33`, `MA-34`, `MA-38`, `MA-40`, `MA-41`, `MA-42`, `MA-43` (giới hạn kiến trúc Klipper hoặc chính sách trạng thái đã chốt trong `test_afc.py`).
