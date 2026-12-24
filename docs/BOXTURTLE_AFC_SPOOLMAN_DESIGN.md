@@ -209,6 +209,22 @@ Chạy lại bằng cách tải 5 file theo bước Simulate trong `.github/work
 
 ---
 
+### KI-015
+
+**Quyết định local a71fc25** — Đối chiếu tại Moonraker vì đây là nơi nhận cả mẫu E và ID active. Patch `config/scripts/patches/moonraker-afc-guard.patch` cho Moonraker 73e8d79, mặc định tắt. Chỉ dùng cho cấu trúc lane0–4 cố định với extruder, extruder1–4. Lấy trạng thái AFC_stepper và toolhead trong cùng subscription, gộp cập nhật từng phần. Chỉ cộng phần E tăng vượt mốc khi lane đúng extruder, tool_loaded true, ID nguyên dương trùng active trước và sau cập nhật lane. Đổi ID không đặt lại mốc E. Đổi extruder hoặc kết nối lại dùng mẫu vị trí đầu làm mốc. Không phát lệnh cơ khí.
+
+**Đối soát** — Khi guard bật, đọc GET `/server/spoolman/status`. Lưu số đầu và cuối theo phiên Moonraker, kiểm tra chênh lệch cùng số đo độc lập.
+
+- `pending_reports` là lượng còn chờ gửi khi WebSocket mất kết nối. Nối lại sẽ gửi theo ID ban đầu.
+- `afc_unassigned_mm` cộng dồn theo extruder khi không xác nhận được cuộn. Sau khi có lại lane và RPC chọn đúng cuộn, chỉ mẫu hợp lệ tiếp theo được tính. Không tự gán ngược.
+- `afc_uncertain_mm` cộng dồn theo ID khi cuộn bị xóa hoặc PUT báo lỗi, kể cả 503. Có thể server đã ghi. Đối chiếu dữ liệu Spoolman trước và sau sự cố, không cộng thẳng số này vào tiêu hao hay gửi lại tự động. Các bộ đếm nằm trong RAM, mất sau restart. Không có tự sửa ID khi RPC mất.
+
+**VERIFIED offline** — Chạy như KI-014, cùng script kiểm áp và đảo cả hai patch. 20 cặp đổi tool khác nhau × 4 thời điểm RPC (đúng, sớm, muộn, mất rồi chọn lại). Mỗi ca 11 mm tool cũ và 5 mm tool mới. Đúng thứ tự ghi đủ 16 mm. Ba nhóm lỗi ghi 15 mm đúng cuộn và giữ riêng 1 mm. Với PUT 599 giả lập server đã ghi 5 mm, không gửi lần hai. Với 503 giả lập chưa ghi, 5 mm vẫn cần đối soát. GET 404 cho ID cũ không xóa ID mới. Không suy ra sai số tối đa thực tế từ các số thử này.
+
+**BLOCKED nghiệm thu** — Chưa mô phỏng hết khoảng trống giữa các mẫu, mất điện, đổi tool trọn vẹn giữa hai lần lấy mẫu, nối lại khi đang retract hoặc sai mapping vật lý. Cần thử staging với Moonraker thật và dữ liệu cuộn thử trước khi xem xét production. Kiểm subscription đủ 5 lane, theo dõi thời điểm E, ID, lượng chờ, lượng chưa xác định và số trừ thực. Nếu sai cuộn hoặc số liệu không giải thích được, dừng nghiệm thu.
+
+**Rollback** — Không cài tự động. Sau phê duyệt riêng theo [DEPLOYMENT](DEPLOYMENT.md), kiểm nguồn, dry-run và backup moonraker.conf cùng moonraker/components/spoolman.py. Kiểm git apply --check trước khi áp tại checkout Moonraker. Chỉ khi đã có AFC Mode B và patch mới xét `stealthchanger_guard: True` trong [spoolman]. Trước rollback lưu số liệu RAM, phục hồi cấu hình gốc, kiểm git apply -R --check rồi đảo patch hoặc khôi phục file đã backup. Restart phải được duyệt riêng.
+
 ## 6. Kế hoạch triển khai từng giai đoạn & Kiểm thử phần cứng (Phased Plan)
 
 > **Quy tắc bắt buộc:** Không cài đặt AFC trực tiếp lên máy in trước khi người vận hành phê duyệt từng phase và tạo backup mới trên Pi.

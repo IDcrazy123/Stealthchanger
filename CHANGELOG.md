@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — KI-015 (local a71fc25)
+
+- Thêm patch Moonraker tùy chọn đối chiếu tool, lane và ID cuộn, tách lượng chưa xác định, tránh gửi lặp PUT khi mất phản hồi và bỏ qua GET 404 cũ khi đã đổi cuộn.
+- Mở rộng mô phỏng 80 ca đổi tool, nối lại Klipper, dữ liệu lane thiếu, mất RPC, 404/503/599 và đối soát mm. Chưa deploy.
+
 ### 2026-12-24 — AFC và Spoolman (local 06eee7a)
 
 - KI-014 bổ sung patch cho AFC 790e74d, tránh tính lại phần rút sợi khi chọn lại cùng cuộn và xử lý ID lỗi trong set_active_spool. Mode A giữ nguyên.

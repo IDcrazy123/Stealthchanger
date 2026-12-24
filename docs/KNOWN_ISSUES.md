@@ -115,6 +115,8 @@ Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 
 
 VERIFIED offline trên AFC 790e74d và Moonraker 73e8d79. E đi 0 → 10 → 8 → chọn lại cùng lane → 10. AFC gốc xóa ID rồi gán lại, Moonraker hạ mốc E xuống 8 và ghi 12 mm. Patch 06eee7a giữ mốc, ghi 10 mm. ID "bad" từng gây ValueError trước khi sync lane, nay yêu cầu xóa ID. Chỉ bảo vệ set_active_spool. Không xử lý trường hợp thực sự tháo rồi lắp lại tool qua trạng thái không có lane. [Cách kiểm tra](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-014).
 
-### KI-015 — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2, OPEN)
+### KI-015 — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2, giảm rủi ro local, OPEN)
 
 VERIFIED mô phỏng, UNKNOWN tần suất thực. RPC chọn cuộn thất bại có thể giữ ID cũ đến khi chọn lại thành công. Mẫu E cuối của T0 đến sau ID T1 ghi nhầm 1 mm vào T1, chiều ngược lại cũng tái hiện. Không có xác nhận giao dịch giữa hai luồng. Chưa coi lượng tiêu hao là chính xác. Khi được duyệt, đối chiếu timestamp, extruder, E, lane và active ID khi đổi tool, sau reconnect và trước đùn tiếp. Không tự retry lượng đã gửi nếu chưa biết server có ghi nhận. Không bật bridge thứ hai.
+
+**Cập nhật a71fc25** — [KI-015](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015) đã kiểm 80 ca, không ghi nhầm cuộn trong ma trận. GET kiểm tra cuộn 1 trả 404 sau khi đã chuyển sang cuộn 2 từng xóa ID 2 và 3 mm chờ gửi. Guard giữ cả hai. UNKNOWN sai lệch khi thiếu mẫu E, reconnect giữa retract, dữ liệu lane sai nhưng nhất quán, callback thực và mất RAM. Chưa có tự phục hồi RPC hay lưu bền vững. Chưa duyệt Mode B.
