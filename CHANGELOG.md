@@ -4,6 +4,16 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Sửa lỗi Macro Đợt 1 (`fix/macro-audit-batch-1`)
+
+- **MA-01 (`config/toolchanger/toolchanger-config.cfg`):** Không tự xóa `_TOOL_RECOVERY.required` trong `after_change_gcode` khi máy đang ở trạng thái `paused`; giữ khóa recovery cho tới khi `RESUME` hoặc `CANCEL_PRINT` xác minh.
+- **MA-05 (`config/Printer-Setup/print-macros.cfg`, `config/Printer-Setup/fans-leds.cfg`):** Chuyển kiểm tra từ chối trong `_PRINT_FINISH_DOCK_AND_PARK` và `_PRINT_FINISH_PARK` sang soft-abort kèm cờ `_PRINT_STATE.finish_error`, bổ sung `_PRINT_END_FINALIZE` và cập nhật `_CANCEL_LED_FINALIZE` để đảm bảo `_PRINT_FINISH_TOOL_SHUTDOWN`, `bed_fan_off_delay`, `CLEAR_PAUSE` và LED lỗi luôn được thực thi khi dock thất bại.
+- **MA-06 (`config/Printer-Setup/print-macros.cfg`):** Bổ sung macro công khai `RESET_PRINT_STATE` (chỉ chạy khi không in/pause) để thoát trạng thái kẹt `'starting'`/`'calibrating'` và cập nhật thông báo hướng dẫn trong `PRINT_START` / `_REQUIRE_MOTION_PREPARATION`.
+- **MA-07 (`config/Printer-Setup/print-macros.cfg`):** Mở rộng guard kiểm tra `homed_axes`, `tool_number < 0`, và `detected_tool_number != tool_number` trong `PAUSE` cho cả Mode A và Mode B.
+- **MA-08 (`config/Printer-Setup/print-macros.cfg`):** Tắt trực tiếp toàn bộ `fan_generic T*_part_fan` trong `CANCEL_PRINT` (chỉ gọi `M106 S0` nếu có `[fan]`) và reset `SET_PRESSURE_ADVANCE EXTRUDER=... ADVANCE=0` cho tất cả 5 đầu in trong `_PRINT_FINISH_TOOL_SHUTDOWN`.
+- **MA-16 (`config/Printer-Setup/calibration-probe.cfg`):** Tự động phục hồi trạng thái `'calibrating'` cũ bị kẹt khi gọi lại `CALIBRATE_Z_OFFSETS` lúc máy đang rảnh (`standby`/`complete`/`cancelled`/`error`), vẫn giữ khóa khi đang pause hoặc đổi tool.
+- Thêm bộ 13 unit test Jinja2 tại `tests/test_macro_audit_batch1.py` (`validate_repo.py` 5/5 PASS, `unittest` 37/37 PASS). Chưa push và chưa deploy lên Pi.
+
 ### 2026-12-24 — Kiểm toán toàn diện 9 nhóm Macro người dùng (`docs/macro-audit-20261224`)
 
 - Thêm báo cáo kiểm toán chi tiết từng phần [`docs/MACRO_AUDIT_2026-12-24.md`](docs/MACRO_AUDIT_2026-12-24.md) đánh giá toàn bộ macro G-code/Jinja2 tự viết (`toolchanger-config.cfg`, `print-macros.cfg`, `tool-crash.cfg`, `nozzle-clean.cfg`, `prime-lines.cfg`, `calibration-probe.cfg`, `fans-leds.cfg`, `BoxTurtle/*`, `AFC/*`, `extras/*`) với 23 phát hiện phân loại P1–P3 theo nguyên tắc tổng hợp lỗi trước, sửa sau.

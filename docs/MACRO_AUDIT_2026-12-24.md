@@ -185,8 +185,8 @@ Tuy nhiên, qua rà soát sâu 9 nhóm macro, phát hiện **23 điểm rủi ro
 
 ## Đề xuất lộ trình sửa lỗi (Chờ phê duyệt)
 
-- **Đợt 1 (An toàn vận hành cốt lõi — ưu tiên cao nhất cho Mode A & B):** Sửa **MA-05**, **MA-06**, **MA-16**, **MA-01**, **MA-07**, **MA-08** + thêm unit test Jinja2 xác minh từng kịch bản lỗi.
+- **Đợt 1 (An toàn vận hành cốt lõi — ưu tiên cao nhất cho Mode A & B):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-1`, `tests/test_macro_audit_batch1.py` 13/13 PASS, chưa deploy]** Sửa **MA-05**, **MA-06**, **MA-16**, **MA-01**, **MA-07**, **MA-08** + bổ sung unit test Jinja2 xác minh từng kịch bản lỗi.
 - **Đợt 2 (Chuẩn bị trước khi mở Mode B):** Sửa **MA-04** (recovery workflow Mode B) và **MA-19** (hold-time xác nhận nút DIP Mode B).
 - **Đợt 3 (Hoàn thiện extras & chuẩn mã nguồn):** Sửa **MA-21**, **MA-22**, **MA-02**, **MA-15**, **MA-17**, **MA-20**, **MA-23**.
 
-> **Lưu ý:** Chưa chỉnh sửa bất kỳ tệp `.cfg` nào và chưa tác động lên máy in `voron-local`. Mọi bản sửa sẽ chỉ được thực hiện sau khi người vận hành xác nhận danh sách lỗi muốn xử lý.
+> **Lưu ý:** Đợt 1 chỉ mới sửa và kiểm thử tĩnh/Jinja2 ở môi trường phát triển cục bộ (`fix/macro-audit-batch-1`), **chưa triển khai lên `voron-local`** và chưa thử phần cứng. Đợt 2 & 3 chờ người vận hành phê duyệt.
