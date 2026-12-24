@@ -13,7 +13,7 @@ import unittest
 from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 HASHES = {
     "AFC_extruder": "ae5a8a8988504bcc31daa592c73f4d31e9aa52ae2b03eba46ff90858ae7afb6b",
@@ -38,14 +38,23 @@ def sources(folder):
         for name, data in original.items():
             (root / (name + ".py")).write_bytes(data)
 
+        component = Path(tmp) / "moonraker/components/spoolman.py"
+        component.parent.mkdir(parents=True)
+        component.write_bytes(original["spoolman"])
+
         def apply(*args):
             subprocess.run(["git", "-c", "core.autocrlf=false", "apply", *args, "-"],
-                           input=PATCH.read_text().encode(), cwd=tmp, check=True)
+                           input=patch_data, cwd=tmp, check=True)
 
+        patch_data = (PATCH.read_text() +
+                      PATCH.with_name("moonraker-afc-guard.patch").read_text()).encode()
         apply("--check")
         apply()
         patched = {p.stem: p.read_bytes() for p in root.glob("*.py")}
+        patched["spoolman"] = component.read_bytes()
         apply("--reverse")
+        if component.read_bytes() != original["spoolman"]:
+            raise ValueError("Moonraker rollback mismatch")
         for name, data in original.items():
             if (root / (name + ".py")).read_bytes() != data:
                 raise ValueError("Rollback mismatch")
@@ -69,9 +78,16 @@ def isolate(src, name, *methods):
     return type(name, (), {method: scope[method] for method in methods}), scope
 
 
-def rig(src):
+def rig(src, guard=False):
     moon = isolate(src, "spoolman", "set_active_spool", "_handle_status_update",
-                   "_add_extrusion", "report_extrusion")[0]()
+                   "_add_extrusion", "report_extrusion",
+                   *(("_discard_deleted", "_check_spool_deleted",
+                      "_verified_spool", "_update_lanes", "_handle_klippy_ready",
+                      "_handle_status_request") if src is patched else ()))[0]()
+    moon._afc_guard = guard
+    moon._lanes, moon._unassigned, moon._uncertain = {}, {}, {}
+    if guard:
+        reconnect(moon)
     moon.server, moon.database, moon.spool_history = Mock(), Mock(), Mock()
     moon.spool_id, moon.pending_reports = None, {}
     moon._current_extruder = "extruder"
@@ -102,7 +118,137 @@ def rig(src):
     return SimpleNamespace(moon=moon, select=select, move=move, lanes=lanes, rpc=rpc)
 
 
+def reconnect(moon, active=0, e=0, missing=None):
+    status = {f"AFC_stepper lane{i}": dict(extruder=f"extruder{i or ''}",
+                                           tool_loaded=True, spool_id=i + 1)
+              for i in range(5) if i != missing}
+    status["toolhead"] = dict(extruder=f"extruder{active or ''}", position=[0, 0, 0, e])
+    moon.klippy_apis = AsyncMock()
+    moon.klippy_apis.subscribe_objects.return_value = status
+    asyncio.run(moon._handle_klippy_ready())
+    request = moon.klippy_apis.subscribe_objects.await_args.args[0]
+    if set(request) != set(status) | ({f"AFC_stepper lane{missing}"} if missing is not None else set()):
+        raise AssertionError("Unexpected subscription")
+
+
 class Scenarios(unittest.TestCase):
+    @patch("logging.warning")
+    def test_guard_switch_matrix(self, warning):
+        for a, b in itertools.permutations(range(5), 2):
+            for timing in ("early", "late", "lost", "normal"):
+                with self.subTest(a=a, b=b, timing=timing):
+                    r = rig(patched, guard=True)
+                    m = r.moon
+                    r.select(a)
+                    r.move(0, a)
+                    r.move(10, a)
+                    if timing == "early":
+                        r.select(b)
+                    r.move(11, a)
+                    if timing == "normal":
+                        r.select(b)
+                    if timing == "lost":
+                        deliver = r.rpc.side_effect
+                        r.rpc.side_effect = RuntimeError
+                        r.select(b)
+                        r.rpc.side_effect = deliver
+                    r.move(30, b)
+                    r.move(31, b)
+                    r.select(b)
+                    r.move(35, b)
+                    held_a = int(timing == "early")
+                    held_b = int(timing in ("late", "lost"))
+                    self.assertEqual(m.pending_reports, {a + 1: 11 - held_a, b + 1: 5 - held_b})
+                    self.assertEqual(sum(m._unassigned.values()), held_a + held_b)
+                    self.assertEqual(sum(m.pending_reports.values()) + sum(m._unassigned.values()), 16)
+
+        self.assertEqual(warning.call_count, 60)
+
+    def test_guard_reconnect_and_partial_updates(self):
+        r = rig(patched, guard=True)
+        m = r.moon
+        r.select(0)
+        r.move(10)
+        r.move(8)
+        r.select(None)
+        r.select(0)
+        r.move(10)
+        self.assertEqual(m.pending_reports, {1: 10})
+        reconnect(m, e=120, missing=0)
+        r.move(121)
+        lane = "AFC_stepper lane0"
+        m._handle_status_update({lane: dict(extruder="extruder", tool_loaded=True, spool_id=1)}, 0)
+        r.move(122)
+        m._handle_status_update({lane: dict(tool_loaded=False)}, 0)
+        r.move(123)
+        r.select(1)
+        m._handle_status_update({"toolhead": dict(extruder="extruder1")}, 0)
+        r.move(500, 1)
+        r.move(502, 1)
+        self.assertEqual(m.pending_reports, {1: 11, 2: 2})
+        self.assertEqual(m._unassigned, {"extruder": 2})
+
+    def test_stale_reconnect_404(self):
+        for guard in (False, True):
+            r = rig(patched, guard=guard)
+            m = r.moon
+            r.select(0)
+            r.move(5)
+            m.spoolman_url = "mock"
+            m.http_client = AsyncMock()
+
+            async def delayed_get(url, **kwargs):
+                self.assertEqual(url, "mock/v1/spool/1")
+                r.select(1)
+                r.move(0, 1)
+                r.move(3, 1)
+                return Mock(status_code=404)
+
+            m.http_client.get.side_effect = delayed_get
+            asyncio.run(m._check_spool_deleted())
+            self.assertEqual(m.spool_id, 2 if guard else None)
+            self.assertEqual(m.pending_reports, {1: 5, 2: 3} if guard else {1: 5})
+
+    def test_guard_uncertain_put(self):
+        for code in (404, 503, 599):
+            r = rig(patched, guard=True)
+            m = r.moon
+            r.select(0)
+            r.move(5)
+            m.ws_connected, m.sync_rate_seconds = False, 5
+            m.http_client = AsyncMock()
+            asyncio.run(m.report_extrusion(0))
+            m.http_client.request.assert_not_awaited()
+            r.select(1)
+            r.move(0, 1)
+            r.move(3, 1)
+            m.ws_connected, m._error_logged = True, False
+            m.eventloop, m.spoolman_url = Mock(), "mock"
+            m.eventloop.get_loop_time.return_value = 0
+            m._get_response_error = Mock(return_value="uncertain")
+            lost, ok = Mock(status_code=code), Mock(status_code=200)
+            lost.has_error.return_value = True
+            ok.has_error.return_value = False
+            credited = {1: 0, 2: 0}
+
+            async def put(method, url, body):
+                sid = int(url.split("/")[-2])
+                # 599 models the server committing before the response is lost.
+                if sid == 2 or code == 599:
+                    credited[sid] += body["use_length"]
+                return lost if sid == 1 else ok
+
+            m.http_client.request.side_effect = put
+            asyncio.run(m.report_extrusion(1))
+            r.move(4, 1)
+            asyncio.run(m.report_extrusion(2))
+            status = asyncio.run(m._handle_status_request(None))
+            self.assertEqual(status["afc_uncertain_mm"], {1: 5})
+            self.assertFalse(status["pending_reports"])
+            self.assertEqual(credited, {1: 5 if code == 599 else 0, 2: 4})
+            self.assertEqual([c.kwargs["body"]["use_length"]
+                              for c in m.http_client.request.await_args_list], [5, 3, 1])
+
     def test_duplicate_after_retract(self):
         for src, expected in [(original, 12), (patched, 10)]:
             r = rig(src)

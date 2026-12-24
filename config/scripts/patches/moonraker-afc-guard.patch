@@ -1,0 +1,140 @@
+--- a/moonraker/components/spoolman.py
++++ b/moonraker/components/spoolman.py
+@@ -44,2 +44,7 @@
+         self.sync_rate_seconds = config.getint("sync_rate", default=5, minval=1)
++        self._afc_guard = config.getboolean("stealthchanger_guard", default=False)
++        self._need_baseline = True
++        self._lanes: Dict[str, Dict[str, Any]] = {}
++        self._unassigned: Dict[str, float] = {}
++        self._uncertain: Dict[int, float] = {}
+         self.report_timer = self.eventloop.register_timer(self.report_extrusion)
+@@ -207,5 +212,10 @@
+             if payload.get("id") == self.spool_id:
+-                self.pending_reports.pop(self.spool_id, None)
++                self._discard_deleted(self.spool_id)
+                 self.set_active_spool(None)
++
++    def _discard_deleted(self, sid: int, sent: float = 0.) -> None:
++        amount = sent + self.pending_reports.pop(sid, 0.)
++        if self._afc_guard and amount:
++            self._uncertain[sid] = self._uncertain.get(sid, 0.) + amount
+-
++
+     def _cancel_spool_check_task(self) -> None:
+@@ -217,9 +227,12 @@
+         if self.spool_id is not None:
++            checked = self.spool_id
+             response = await self.http_client.get(
+-                f"{self.spoolman_url}/v1/spool/{self.spool_id}",
++                f"{self.spoolman_url}/v1/spool/{checked}",
+                 connect_timeout=1., request_timeout=2.
+             )
++            if self._afc_guard and self.spool_id != checked:
++                return
+             if response.status_code == 404:
+                 logging.info(f"Spool ID {self.spool_id} not found, setting to None")
+-                self.pending_reports.pop(self.spool_id, None)
++                self._discard_deleted(self.spool_id)
+                 self.set_active_spool(None)
+@@ -240,5 +253,13 @@
+         result: Dict[str, Dict[str, Any]]
++        objects = {"toolhead": ["position", "extruder"]}
++        if self._afc_guard:
++            self._need_baseline = True
++            self._lanes.clear()
++            for i in range(5):
++                objects[f"AFC_stepper lane{i}"] = ["extruder", "tool_loaded", "spool_id"]
+         result = await self.klippy_apis.subscribe_objects(
+-            {"toolhead": ["position", "extruder"]}, self._handle_status_update, {}
+-        )
++            objects, self._handle_status_update, {}
++        )
++        if self._afc_guard:
++            self._update_lanes(result)
+         toolhead = result.get("toolhead", {})
+@@ -250,2 +271,3 @@
+             self._last_epos = initial_e_pos
++            self._need_baseline = False
+         else:
+@@ -260,6 +282,29 @@
+         return err_msg
+-
++
++    def _update_lanes(self, status: Dict[str, Any]) -> None:
++        for i in range(5):
++            key = f"AFC_stepper lane{i}"
++            if key in status:
++                self._lanes.setdefault(f"extruder{i or ''}", {}).update(status[key])
++
++    def _verified_spool(self, extr: str) -> Optional[int]:
++        lane = self._lanes.get(extr, {})
++        sid = lane.get("spool_id")
++        if (lane.get("extruder") == extr and lane.get("tool_loaded") is True
++                and type(sid) is int and sid > 0 and sid == self.spool_id):
++            return sid
++        return None
++
+     def _handle_status_update(self, status: Dict[str, Any], _: float) -> None:
++        if self._afc_guard:
++            previous = self._verified_spool(self._current_extruder)
++            self._update_lanes(status)
+         toolhead: Optional[Dict[str, Any]] = status.get("toolhead")
+         if toolhead is None:
++            return
++        if self._afc_guard and "position" not in toolhead:
++            if toolhead.get("extruder", self._current_extruder) != self._current_extruder:
++                # The next position belongs to a different coordinate system.
++                self._current_extruder = toolhead["extruder"]
++                self._need_baseline = True
+             return
+@@ -268,3 +313,7 @@
+         extr = toolhead.get("extruder", self._current_extruder)
+-        if extr != self._current_extruder:
++        if self._afc_guard and self._need_baseline:
++            self._highest_epos = epos
++            self._current_extruder = extr
++            self._need_baseline = False
++        elif extr != self._current_extruder:
+             self._highest_epos = epos
+@@ -272,3 +321,12 @@
+         elif epos > self._highest_epos:
+-            if self.spool_id is not None:
++            if self._afc_guard:
++                used = epos - self._highest_epos
++                sid = self._verified_spool(extr)
++                if sid is not None and previous == sid:
++                    self._add_extrusion(sid, used)
++                else:
++                    if extr not in self._unassigned:
++                        logging.warning("Unassigned extrusion on %s, check AFC mapping", extr)
++                    self._unassigned[extr] = self._unassigned.get(extr, 0.) + used
++            elif self.spool_id is not None:
+                 self._add_extrusion(self.spool_id, epos - self._highest_epos)
+@@ -290,3 +348,4 @@
+         self.database.insert_item(DB_NAMESPACE, ACTIVE_SPOOL_KEY, spool_id)
+-        self._highest_epos = self._last_epos
++        if not self._afc_guard:
++            self._highest_epos = self._last_epos
+         self.server.send_event(
+@@ -317,3 +376,3 @@
+                     # added while waiting for the request
+-                    self.pending_reports.pop(spool_id, None)
++                    self._discard_deleted(spool_id, used_length)
+                     if spool_id == self.spool_id:
+@@ -329,4 +388,9 @@
+                         )
+-                    # Add missed reports back to pending reports for the next cycle
+-                    self._add_extrusion(spool_id, used_length)
++                    # An additive PUT may have succeeded before the response was lost.
++                    if self._afc_guard:
++                        self._uncertain[spool_id] = (
++                            self._uncertain.get(spool_id, 0.) + used_length
++                        )
++                    else:
++                        self._add_extrusion(spool_id, used_length)
+                     continue
+@@ -404,2 +468,4 @@
+             "pending_reports": pending,
++            **({"afc_unassigned_mm": self._unassigned,
++                "afc_uncertain_mm": self._uncertain} if self._afc_guard else {}),
+             "spool_id": self.spool_id
