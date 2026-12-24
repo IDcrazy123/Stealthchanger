@@ -51,3 +51,4 @@ jobs:
             https://raw.githubusercontent.com/Arksine/moonraker/73e8d797660c157ba5740820bef4238c5537e731/moonraker/components/spoolman.py \
             --output "$RUNNER_TEMP/spoolman.py"
           python tests/check_print_scenarios.py "$RUNNER_TEMP" -v
+          python tests/check_usage_recovery.py "$RUNNER_TEMP" -v

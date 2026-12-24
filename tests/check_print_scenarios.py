@@ -81,9 +81,11 @@ def isolate(src, name, *methods):
 def rig(src, guard=False):
     moon = isolate(src, "spoolman", "set_active_spool", "_handle_status_update",
                    "_add_extrusion", "report_extrusion",
-                   *(("_discard_deleted", "_check_spool_deleted",
+                   *(("component_init", "close", "_cancel_spool_check_task",
+                      "_discard_deleted", "_check_spool_deleted",
                       "_verified_spool", "_update_lanes", "_handle_klippy_ready",
                       "_handle_status_request") if src is patched else ()))[0]()
+    moon._usage = None
     moon._afc_guard = guard
     moon._lanes, moon._unassigned, moon._uncertain = {}, {}, {}
     if guard:

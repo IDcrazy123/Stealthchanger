@@ -1,14 +1,25 @@
 --- a/moonraker/components/spoolman.py
 +++ b/moonraker/components/spoolman.py
-@@ -44,2 +44,7 @@
+@@ -44,2 +44,13 @@
          self.sync_rate_seconds = config.getint("sync_rate", default=5, minval=1)
 +        self._afc_guard = config.getboolean("stealthchanger_guard", default=False)
++        self._usage = None
++        if self._afc_guard:
++            path = config.get("stealthchanger_usage_db", None)
++            if path:
++                from .afc_usage import UsageJournal
++                self._usage = UsageJournal(self, path)
 +        self._need_baseline = True
 +        self._lanes: Dict[str, Dict[str, Any]] = {}
 +        self._unassigned: Dict[str, float] = {}
 +        self._uncertain: Dict[int, float] = {}
          self.report_timer = self.eventloop.register_timer(self.report_extrusion)
-@@ -207,5 +212,10 @@
+@@ -120,2 +131,4 @@
+     async def component_init(self) -> None:
++        if self._usage is not None:
++            await self._usage.start()
+         self.spool_id = await self.database.get_item(
+@@ -207,5 +220,10 @@
              if payload.get("id") == self.spool_id:
 -                self.pending_reports.pop(self.spool_id, None)
 +                self._discard_deleted(self.spool_id)
@@ -21,7 +32,7 @@
 -
 +
      def _cancel_spool_check_task(self) -> None:
-@@ -217,9 +227,12 @@
+@@ -217,9 +235,12 @@
          if self.spool_id is not None:
 +            checked = self.spool_id
              response = await self.http_client.get(
@@ -36,7 +47,7 @@
 -                self.pending_reports.pop(self.spool_id, None)
 +                self._discard_deleted(self.spool_id)
                  self.set_active_spool(None)
-@@ -240,5 +253,13 @@
+@@ -240,5 +261,13 @@
          result: Dict[str, Dict[str, Any]]
 +        objects = {"toolhead": ["position", "extruder"]}
 +        if self._afc_guard:
@@ -52,11 +63,11 @@
 +        if self._afc_guard:
 +            self._update_lanes(result)
          toolhead = result.get("toolhead", {})
-@@ -250,2 +271,3 @@
+@@ -250,2 +279,3 @@
              self._last_epos = initial_e_pos
 +            self._need_baseline = False
          else:
-@@ -260,6 +282,29 @@
+@@ -260,6 +290,29 @@
          return err_msg
 -
 +
@@ -87,7 +98,7 @@
 +                self._current_extruder = toolhead["extruder"]
 +                self._need_baseline = True
              return
-@@ -268,3 +313,7 @@
+@@ -268,3 +321,7 @@
          extr = toolhead.get("extruder", self._current_extruder)
 -        if extr != self._current_extruder:
 +        if self._afc_guard and self._need_baseline:
@@ -96,7 +107,7 @@
 +            self._need_baseline = False
 +        elif extr != self._current_extruder:
              self._highest_epos = epos
-@@ -272,3 +321,12 @@
+@@ -272,3 +329,12 @@
          elif epos > self._highest_epos:
 -            if self.spool_id is not None:
 +            if self._afc_guard:
@@ -110,18 +121,23 @@
 +                    self._unassigned[extr] = self._unassigned.get(extr, 0.) + used
 +            elif self.spool_id is not None:
                  self._add_extrusion(self.spool_id, epos - self._highest_epos)
-@@ -290,3 +348,4 @@
+@@ -290,3 +356,4 @@
          self.database.insert_item(DB_NAMESPACE, ACTIVE_SPOOL_KEY, spool_id)
 -        self._highest_epos = self._last_epos
 +        if not self._afc_guard:
 +            self._highest_epos = self._last_epos
          self.server.send_event(
-@@ -317,3 +376,3 @@
+@@ -297,2 +364,4 @@
+     async def report_extrusion(self, eventtime: float) -> float:
++        if self._usage is not None:
++            return await self._usage.report(eventtime)
+         if not self.ws_connected:
+@@ -317,3 +386,3 @@
                      # added while waiting for the request
 -                    self.pending_reports.pop(spool_id, None)
 +                    self._discard_deleted(spool_id, used_length)
                      if spool_id == self.spool_id:
-@@ -329,4 +388,9 @@
+@@ -329,4 +398,9 @@
                          )
 -                    # Add missed reports back to pending reports for the next cycle
 -                    self._add_extrusion(spool_id, used_length)
@@ -133,8 +149,16 @@
 +                    else:
 +                        self._add_extrusion(spool_id, used_length)
                      continue
-@@ -404,2 +468,4 @@
+@@ -404,2 +478,7 @@
              "pending_reports": pending,
++            **({"afc_storage_ok": self._usage.ready and not self._usage.failed,
++                "afc_inflight_mm": dict(self._usage.flight)}
++               if self._usage is not None else {}),
 +            **({"afc_unassigned_mm": self._unassigned,
 +                "afc_uncertain_mm": self._uncertain} if self._afc_guard else {}),
              "spool_id": self.spool_id
+@@ -416,2 +495,4 @@
+         self.report_timer.stop()
++        if self._usage is not None:
++            await self._usage.close()
+         if self.spoolman_ws is not None:
