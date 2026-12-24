@@ -40,3 +40,14 @@ jobs:
             https://raw.githubusercontent.com/ArmoredTurtle/AFC-Klipper-Add-On/790e74d4567e351c1716b7f1f723348e22287546/extras/AFC_error.py \
             --output "$RUNNER_TEMP/AFC_error.py"
           python tests/check_afc_patch.py "$RUNNER_TEMP/AFC_error.py" -v
+      - name: Simulate AFC runout and Moonraker spool tracking
+        run: |
+          for module in AFC_extruder AFC_functions AFC_lane AFC_spool; do
+            curl --fail --silent --show-error --retry 3 \
+              "https://raw.githubusercontent.com/ArmoredTurtle/AFC-Klipper-Add-On/790e74d4567e351c1716b7f1f723348e22287546/extras/$module.py" \
+              --output "$RUNNER_TEMP/$module.py"
+          done
+          curl --fail --silent --show-error --retry 3 \
+            https://raw.githubusercontent.com/Arksine/moonraker/73e8d797660c157ba5740820bef4238c5537e731/moonraker/components/spoolman.py \
+            --output "$RUNNER_TEMP/spoolman.py"
+          python tests/check_print_scenarios.py "$RUNNER_TEMP" -v

@@ -1,0 +1,28 @@
+--- a/extras/AFC_functions.py
++++ b/extras/AFC_functions.py
+@@ -739,4 +739,6 @@
+         self.logger.debug("Activating extruder lane: {}".format(cur_lane_loaded.name if cur_lane_loaded else "None"))
+-
++
+-        self.afc.spool.set_active_spool('')
++        # Keep Moonraker's extrusion high-water mark on duplicate activation.
++        if cur_lane_loaded is None:
++            self.afc.spool.set_active_spool(None)
+         # Disable extruder steppers for non active lanes
+--- a/extras/AFC_spool.py
++++ b/extras/AFC_spool.py
+@@ -1506,6 +1506,10 @@
+         if self.afc.spoolman is not None:
+-            if (ID
+-                and ID is not None):
+-                id = int(ID)
+-            else:
++            # A stale mapping must not interrupt tool activation or bill the previous spool.
++            try:
++                id = int(ID) if isinstance(ID, (int, str)) and not isinstance(ID, bool) else None
++            except ValueError:
++                id = None
++            if id is None or id <= 0:
++                if ID not in (None, '', 0, '0'):
++                    self.logger.warning("Invalid spool ID, clearing active spool")
+                 id = None
