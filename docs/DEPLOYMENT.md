@@ -25,6 +25,13 @@ Script cuối kiểm SHA-256, git apply --check, áp thử rồi đảo patch tr
 3. Ba file print-macros.cfg, AFC.cfg và AFC_Hardware.cfg phải cùng phiên bản với patch. Giữ tùy chọn stealthchanger_pause_resume=True trong [AFC]. AFC gốc chưa hỗ trợ tùy chọn, có thể bị Klipper từ chối cấu hình. Không xóa tùy chọn để khởi động tạm. Chỉ đổi Mode B, restart và thử phần cứng khi được phê duyệt riêng. Kiểm tra PREP, hai handler đã đổi tên, biến resume_count, trạng thái tool, lỗi và warnings trước nghiệm thu.
 4. Rollback khi rảnh và được duyệt bằng bộ backup Mode A đồng bộ. Khi xác nhận chỉ có bản vá trên đúng nguồn, kiểm tra git apply --reverse --check trước khi đảo bằng git apply --reverse. Nếu có thay đổi khác, dừng và so sánh thủ công. Xác nhận hash file gốc, không làm mất dữ liệu AFC.var mới hoặc ghi đè thay đổi ngoài phạm vi. Sau restart được duyệt, xác minh ready, 5 sensor legacy, AFC không nạp, không cảnh báo.
 
+## Nhật ký 2026-12-24 20:46 +07 — Merge `main` (`1d76333`) & Triển khai Mode A (Macro Audit Đợt 1–4)
+
+- **CI xác minh trước merge:** GitHub Actions run `51597038856` (`1d76333`) PASS cả 2 job (`Validate repository` + `Unit tests`).
+- **Đồng bộ & Dry-run:** Fast-forward `main` đến `1d76333`, push `origin/main`, `git pull --ff-only` trên `voron-local`. `VORON_DEPLOY_DRY_RUN=1 bash ~/Stealthchanger/config/scripts/install.sh` PASS: render đủ 9 MCU (`hardware.cfg`, `T0..T4.cfg`, `calibration-probe.cfg`, `BoxTurtle/wgb5.cfg`), giữ nguyên `SAVE_CONFIG`, 0 diff runtime (`tool_crash.py`/`touch_home_retry.py`), giữ nguyên symlink KTC-Easy và `moonraker.conf`.
+- **Triển khai & Backup:** Chạy `bash ~/Stealthchanger/config/scripts/install.sh` thành công. Backup toàn phần lưu tại `/home/voron/printer_data/config_backups/config-install-20261224-204609-Ilcd3P`.
+- **Restart & Xác minh runtime:** `POST /printer/restart` trả `ok`. Xác minh qua Moonraker: `state: ready`, `warnings: []`, `print_stats: standby`, `AFC_LOADED: False`, 5 sensor legacy Mode A bật (`T0..T4`), các macro mới (`CONFIRM_TOOL_RECOVERY`, `RESET_PRINT_STATE`, `_TOOL_CRASH_SAFE_PAUSE` tắt hotend + `idle_state=True`, `_PRIME_LINES_TOOL` abort khi sensor rỗng + `VERIFY_TOOL_DETECTED`) đã nạp đúng. Các file patch AFC/Moonraker chỉ lưu sẵn trong `scripts/patches/`, chưa áp dụng.
+
 ## Nhật ký 2026-12-23 20:10 +07 — Đồng bộ Git
 
 Đã đồng bộ main qua c53b3e6 bằng fast-forward, không chạy install.sh khi máy đang in. So sánh cmp và rsync -naci --no-times trên ba file bên dưới đều khớp. Bản sửa đã nạp lúc 19:43. Không cần restart. Bridge KTC đã dừng và tắt tự khởi động, xem KI-010.

@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Merge `main` (`1d76333`) & Triển khai Mode A lên `voron-local`
+
+- Xác minh GitHub Actions CI run `51597038856` PASS 100%, fast-forward `main` đến `1d76333` và đồng bộ `~/Stealthchanger` trên `voron-local`.
+- Triển khai cấu hình Mode A (toàn bộ Macro Audit Đợt 1–4) qua `install.sh` sau `VORON_DEPLOY_DRY_RUN=1` (backup tại `/home/voron/printer_data/config_backups/config-install-20261224-204609-Ilcd3P`), restart Klipper và xác minh `state: ready`, `0 warnings`, 5 sensor legacy Mode A hoạt động, AFC không nạp.
+
 ### 2026-12-24 — Sửa lỗi Macro Vòng 2 / Đợt 4 (`fix/macro-audit-batch-2-3`)
 
 - **MA-35 & MA-36 (`config/Printer-Setup/prime-lines.cfg`):** Sửa regression P1 từ `c994d7f`: `_PRIME_LINES_TOOL` gọi `action_raise_error` thay vì âm thầm bỏ qua khi cảm biến báo hết sợi (tránh vào lớp 1 bằng sai tool/đầu nguội), đồng thời bổ sung `VERIFY_TOOL_DETECTED T={t}` ngay sau `T{t}`.
