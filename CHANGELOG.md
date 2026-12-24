@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Phục hồi KI-015 (local 0cecd5c)
+
+- Thêm SQLite tùy chọn cho Moonraker guard. Khôi phục hàng đợi, tách PUT bị gián đoạn để đối soát và chặn gửi khi ghi đĩa lỗi.
+- Thêm lab HTTP loopback, SQLite tạm và tiến trình con thoát đột ngột. CI chạy thêm 9 bài kiểm tra. Chưa deploy.
+
 ### 2026-12-24 — KI-015 (local a71fc25)
 
 - Thêm patch Moonraker tùy chọn đối chiếu tool, lane và ID cuộn, tách lượng chưa xác định, tránh gửi lặp PUT khi mất phản hồi và bỏ qua GET 404 cũ khi đã đổi cuộn.

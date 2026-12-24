@@ -217,13 +217,40 @@ Chạy lại bằng cách tải 5 file theo bước Simulate trong `.github/work
 
 - `pending_reports` là lượng còn chờ gửi khi WebSocket mất kết nối. Nối lại sẽ gửi theo ID ban đầu.
 - `afc_unassigned_mm` cộng dồn theo extruder khi không xác nhận được cuộn. Sau khi có lại lane và RPC chọn đúng cuộn, chỉ mẫu hợp lệ tiếp theo được tính. Không tự gán ngược.
-- `afc_uncertain_mm` cộng dồn theo ID khi cuộn bị xóa hoặc PUT báo lỗi, kể cả 503. Có thể server đã ghi. Đối chiếu dữ liệu Spoolman trước và sau sự cố, không cộng thẳng số này vào tiêu hao hay gửi lại tự động. Các bộ đếm nằm trong RAM, mất sau restart. Không có tự sửa ID khi RPC mất.
+- `afc_uncertain_mm` cộng dồn theo ID khi cuộn bị xóa hoặc PUT báo lỗi, kể cả 503. Có thể server đã ghi. Đối chiếu dữ liệu Spoolman trước và sau sự cố, không cộng thẳng số này vào tiêu hao hay gửi lại tự động. Khi không cấu hình SQLite, các bộ đếm chỉ nằm trong RAM. Không có tự sửa ID khi RPC mất.
 
 **VERIFIED offline** — Chạy như KI-014, cùng script kiểm áp và đảo cả hai patch. 20 cặp đổi tool khác nhau × 4 thời điểm RPC (đúng, sớm, muộn, mất rồi chọn lại). Mỗi ca 11 mm tool cũ và 5 mm tool mới. Đúng thứ tự ghi đủ 16 mm. Ba nhóm lỗi ghi 15 mm đúng cuộn và giữ riêng 1 mm. Với PUT 599 giả lập server đã ghi 5 mm, không gửi lần hai. Với 503 giả lập chưa ghi, 5 mm vẫn cần đối soát. GET 404 cho ID cũ không xóa ID mới. Không suy ra sai số tối đa thực tế từ các số thử này.
 
 **BLOCKED nghiệm thu** — Chưa mô phỏng hết khoảng trống giữa các mẫu, mất điện, đổi tool trọn vẹn giữa hai lần lấy mẫu, nối lại khi đang retract hoặc sai mapping vật lý. Cần thử staging với Moonraker thật và dữ liệu cuộn thử trước khi xem xét production. Kiểm subscription đủ 5 lane, theo dõi thời điểm E, ID, lượng chờ, lượng chưa xác định và số trừ thực. Nếu sai cuộn hoặc số liệu không giải thích được, dừng nghiệm thu.
 
 **Rollback** — Không cài tự động. Sau phê duyệt riêng theo [DEPLOYMENT](DEPLOYMENT.md), kiểm nguồn, dry-run và backup moonraker.conf cùng moonraker/components/spoolman.py. Kiểm git apply --check trước khi áp tại checkout Moonraker. Chỉ khi đã có AFC Mode B và patch mới xét `stealthchanger_guard: True` trong [spoolman]. Trước rollback lưu số liệu RAM, phục hồi cấu hình gốc, kiểm git apply -R --check rồi đảo patch hoặc khôi phục file đã backup. Restart phải được duyệt riêng.
+
+### Phục hồi KI-015
+
+**Lab độc lập** — Từ thư mục repo, dùng Python 3.11+ và Git, chuẩn bị 5 file upstream theo bước Simulate trong CI như mục KI-014. Sau khi có các file, chạy offline lệnh sau với thư mục nguồn tương ứng.
+
+```powershell
+python tests/check_usage_recovery.py "$env:TEMP/sc-sim" -v
+```
+
+Script kiểm SHA-256 và thử áp, đảo patch trong thư mục tạm. Lab chạy các phương thức AFC và Moonraker trích bằng AST, dùng SQLite thật, các tiến trình Python riêng và HTTP PUT thật tới Spoolman giả lập trên 127.0.0.1 cổng ngẫu nhiên. Mock đăng ký trạng thái, RPC, timer và WebSocket. Không khởi động toàn bộ daemon hoặc truy cập Pi. Mỗi ca dùng DB riêng. CI chạy cùng script.
+
+**VERIFIED 9/9** — T0 đùn 7 mm, T1 đùn 1 mm chưa xác định và 3 mm đã xác định. Trong 5 ca đầu mỗi lần thử đều mở lại hai lần. T1 giữ riêng 1 mm và gửi đúng một lần 3 mm, hoặc 5 mm khi có thêm 2 mm trước shutdown sạch.
+
+| Điểm dừng hoặc sự cố | Kết quả |
+|---|---|
+| Đóng sạch, offline sau checkpoint | T0 gửi 7 mm một lần sau phục hồi |
+| Thoát sau ghi trạng thái đang gửi, trước PUT | T0 chưa gửi, giữ 7 mm đối soát |
+| Thoát sau server ghi, trước lưu kết quả | T0 đã ghi 7 mm, giữ 7 mm đối soát, không gửi lại |
+| Thoát sau commit kết quả | T0 đã ghi 7 mm, không gửi lại, không giữ nhầm |
+| Hủy PUT giữa chừng | 7 mm đối soát, 2 mm mới cùng cuộn được gửi sau restart |
+| PUT 404 | Xóa active tương ứng, giữ số mm qua restart |
+| Lỗi ghi SQLite rồi phục hồi | Chặn PUT, giữ pending trong RAM và gửi một lần khi ghi lại được |
+| Đổi URL hoặc payload hỏng | Từ chối phục hồi, không gửi |
+
+**Vận hành dự kiến** — Ngoài patch guard phải có module `config/scripts/moonraker/afc_usage.py` đặt cạnh `moonraker/components/spoolman.py`. Chỉ khi được duyệt cho Mode B, cấu hình thêm `stealthchanger_usage_db` trong [spoolman] với đường dẫn tuyệt đối tới file riêng ngoài Git trên ổ bền vững, thư mục tồn tại và ghi được. Không dùng chung giữa nhiều tiến trình. Không cấu hình đường dẫn thì vẫn chạy guard trong RAM. Xem `afc_storage_ok`, `afc_inflight_mm` cùng các số liệu ở trên. Khi lỗi lưu, không xóa DB hay thay bằng bản cũ vì có thể gửi trùng. Trước rollback chờ hết PUT, ghi nhận các bộ đếm, backup nhất quán SQLite cùng module, config và source theo quy trình đã duyệt. Giữ DB để đối soát sau rollback.
+
+**Giới hạn** — SQLite synchronous FULL, lưu trước PUT, sau phản hồi, khi đóng sạch và định kỳ khoảng 5 giây kể cả offline nếu dữ liệu thay đổi. Mất điện có thể mất số liệu sau commit cuối. Độ trễ I/O hoặc lỗi đĩa có thể kéo dài khoảng này. Lab dùng os._exit trong tiến trình con, chưa thử cắt nguồn, hỏng thẻ nhớ, ghi đồng thời nhiều instance hoặc chạy toàn bộ dịch vụ. Chưa đo tải ghi trên Pi. Không cộng số mm chưa rõ kết quả vào tồn kho tự động. Cần thử staging, đối chiếu dữ liệu server và lượng đùn độc lập trước nghiệm thu.
 
 ## 6. Kế hoạch triển khai từng giai đoạn & Kiểm thử phần cứng (Phased Plan)
 

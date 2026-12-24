@@ -86,3 +86,7 @@ PROPOSED, đã triển khai local. AFC cần PREP để đồng bộ trạng th�
 Giữ trạng thái AFC khi bị từ chối. Sau khi gọi macro đồng bộ, chỉ reset_failure nếu Klipper hết pause, AFC không đổi tool và BT_AFC_STATUS.resume_count tăng đúng một. Bộ đếm chỉ tăng sau RESUME_BASE. Không dùng riêng is_paused=False làm bằng chứng vì CLEAR_PAUSE cũng có thể xóa cờ. Không tự xóa in_toolchange để thử lại. Trường hợp đổi tool dang dở hay crash chưa xác minh phải dừng để kiểm tra, không ép cờ.
 
 Bản vá thuộc repository này, không chỉnh symlink. Mỗi lần đổi AFC phải rà lại mã và chạy bộ kiểm thử tương thích. Xem [quy trình](DEPLOYMENT.md#ki-012) và [tiêu chí nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
+
+## 2026-12-24 — KI-015, lưu trạng thái trước PUT
+
+**PROPOSED, VERIFIED offline**. Một Moonraker sở hữu một file SQLite riêng, tùy chọn, gắn với URL Spoolman. Một worker ghi tuần tự ngoài event loop. Commit phần đang gửi trước PUT cộng dồn. Sau restart chỉ tự gửi hàng đợi chưa gửi. Phần bị gián đoạn chuyển sang đối soát vì server có thể đã ghi. Chấp nhận cần kiểm tra thủ công nếu dừng ngay trước PUT. Không suy diễn lượng tiêu hao từ chênh lệch E qua restart. [Giới hạn và lab](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#phục-hồi-ki-015).
