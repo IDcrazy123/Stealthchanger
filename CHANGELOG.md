@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — AFC và Spoolman (local 06eee7a)
+
+- KI-014 bổ sung patch cho AFC 790e74d, tránh tính lại phần rút sợi khi chọn lại cùng cuộn và xử lý ID lỗi trong set_active_spool. Mode A giữ nguyên.
+- Thêm tests/check_print_scenarios.py và bước CI kiểm tra runout, bypass, chuyển cuộn và báo tiêu hao. KI-015 ghi nhận nguy cơ sai cuộn khi RPC lỗi hoặc sự kiện lệch thứ tự.
+
 ### 2026-12-23
 
 - KI-012, sửa local cho AFC 790e74d. Giao lưu và khôi phục vị trí cho Klipper, chỉ xóa lỗi AFC sau xác nhận RESUME_BASE. Bổ sung kiểm thử Jinja và đối chiếu handler upstream trước/sau vá. Chưa deploy.

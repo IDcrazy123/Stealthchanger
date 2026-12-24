@@ -84,7 +84,7 @@ Kiểm thử offline bằng python -m unittest discover -s tests (cần Jinja2).
   - 2 bo CAN `wgb1` & `wgb2` (`stm32f446xx`, FW `v0.14.0-17-g9ef7a5b01`) đã kết nối ổn định trên `can0` (`1 Mbps`).
   - 5 bộ feeder BMG (`bt0..bt4`, TMC2209 `0.30 A`, đã hiệu chuẩn `rotation_distance`: `23.175` / `22.95`), 5 motor N20 respooler (`RWD/FWD/DCEN`), 20 công tắc (`PREP`, `LOAD`, `ADV`, `TRL`), 5 nút bấm (`WGB_BTN_0..4`), chuỗi 5 LED (`wgb_led`), quạt `wgb_fan`.
   - 5 cảm biến đầu vào toolhead trên EBB36 (`EBB0/2/3:PB8`, `EBB1/4:PB9`).
-  - **Spoolman `v0.27.1` (`ff8efd5`)** đang chạy thực tế tại `http://127.0.0.1:7912` (SQLite tại `/home/voron/.local/share/spoolman`) và đã khai báo `[spoolman]` trong `moonraker.conf`.
+  - **Spoolman `v0.27.1` (`ff8efd5`)** đang chạy thực tế tại `http://127.0.0.1:7912` (SQLite tại `/home/voron/.local/share/spoolman`) và đang comment `[spoolman]` trong `moonraker.conf`.
   - Hiện tại `Printer-Setup/BoxTurtle/bt-controls.cfg` chỉ đọc trạng thái, hiển thị LED và preview nút bấm (`no motion`).
 
 ---
@@ -189,15 +189,23 @@ flowchart LR
 
 ## 5. Thiết kế tích hợp Spoolman (`v0.27.1`)
 
-- **Hiện trạng (`VERIFIED`):** Moonraker đã kết nối `[spoolman] server: http://127.0.0.1:7912`, `sync_rate: 5`.
-- **Luồng hoạt động mục tiêu:**
-  1. **Gán cuộn sợi theo Lane (`L0`–`L4`):** Người vận hành chọn Spool ID cho từng lane trên Mainsail (AFC panel) hoặc qua lệnh `SET_SPOOL_ID LANE=lane0 SPOOL_ID=<id>`. AFC lưu bền vững ánh xạ `lane -> spool_id` và tự đọc màu/vật liệu từ Spoolman.
-  2. **Tự động chuyển Active Spool khi đổi đầu in (`T0`–`T4`):**
-     - Trong `after_change_gcode` (hoặc hook AFC khi đổi tool), đọc `spool_id` của lane tương ứng với `tool.tool_number`:
-       - Nếu có `spool_id > 0`: gọi `SET_ACTIVE_SPOOL ID=<spool_id>` (Moonraker Spoolman API).
-       - Nếu lane chưa gán spool: gọi `CLEAR_ACTIVE_SPOOL` (không báo lỗi, không chặn in).
-  3. **Hiển thị LED theo màu cuộn sợi:** Khi lane ở trạng thái `AT_TOOL` / `READY`, có thể đồng bộ màu RGB của `wgb_led` theo màu Spoolman (vẫn giữ ưu tiên cao nhất cho màu báo lỗi `CONFLICT` đỏ).
-  4. **Trừ khối lượng chính xác:** Vì `sync_rate: 5` trên Moonraker đọc lượng đùn của active extruder hiện tại, việc chuyển `SET_ACTIVE_SPOOL` ngay tại `after_change_gcode` đảm bảo mỗi toolhead `T0`–`T4` trừ đúng vào cuộn sợi của lane tương ứng.
+- **VERIFIED 24/12 Mode A** — Spoolman 0.27.1 chạy độc lập. Moonraker comment `[spoolman]`, bridge voron-spool.service inactive/disabled, AFC chưa nạp.
+- **Mục tiêu Mode B** — Gán từng lane một ID hợp lệ. AFC là nguồn duy nhất chọn cuộn qua spoolman_set_active_spool. Không thêm hook KTC ghi song song. Khi không có lane hoặc thiếu ID, yêu cầu xóa cuộn active. Kiểm tra nhận diện lane trước khi dùng màu hoặc nhiệt độ vật liệu.
+
+### KI-014
+
+Chạy lại bằng cách tải 5 file theo bước Simulate trong `.github/workflows/ci.yml` vào cùng thư mục rồi chạy `python tests/check_print_scenarios.py <thư-mục> -v`. Script kiểm SHA-256, áp và đảo patch trong thư mục tạm, chạy các phương thức upstream trích bằng AST. Mock KTC, I/O, trạng thái đang in, callback pause, database và HTTP. Không cần Pi.
+
+| Phạm vi | Kết quả mô phỏng |
+|---|---|
+| 11 trạng thái lane × 32 tổ hợp đang in, đổi tool, trên shuttle, prep, load | Với direct và tool_start bật, chỉ Loaded/Tooled trên shuttle khi in ngoài toolchange đi vào xử lý. Prep và load còn sợi dẫn tới báo nghi kẹt hoặc đứt, còn lại gọi nhánh pause runout. |
+| Bypass 5 tool × 5 cảm biến × 16 tổ hợp | Khi bật runout, chỉ mất sợi ở tool đang gắn lúc in ngoài toolchange và chưa lỗi mới gọi AFC_error. |
+| 25 cặp tool, bỏ chọn, ID lỗi, retract | Kiểm ID và chiều dài theo từng cuộn khi sự kiện đúng thứ tự. Xem KI-014 và KI-015. |
+| Mất WebSocket, nối lại, 200, 503, 404 | Moonraker giữ hàng đợi trong RAM khi offline, thử lại sau 503, bỏ báo cáo 404 và chỉ xóa active nếu trùng ID. 404 ở đây là endpoint use của cuộn, khác KI-010. |
+
+**Giới hạn** — Không tái tạo toàn bộ Klipper reactor, cảm biến rung, ma sát PTFE, thứ tự callback thật, mất điện hay tác động vật lý của PAUSE/RESUME. Hai test về lỗi RPC và thứ tự sự kiện đạt khi tái hiện được sai lệch KI-015. Không dùng kết quả này để duyệt Mode B.
+
+**Triển khai và rollback** — Patch `config/scripts/patches/afc-spool-activation.patch` độc lập KI-012, không tự cài. Chỉ sau phê duyệt và preflight theo [DEPLOYMENT](DEPLOYMENT.md), backup extras/AFC_functions.py và extras/AFC_spool.py trên AFC 790e74d, kiểm tra git apply --check trước khi áp. Nếu rollback, kiểm git apply -R --check rồi đảo riêng patch hoặc phục hồi đúng hai file đã backup. Không ghi đè patch AFC_error.py. Restart cần phê duyệt riêng.
 
 ---
 

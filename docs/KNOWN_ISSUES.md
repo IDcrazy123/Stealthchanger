@@ -110,3 +110,11 @@ Bản 4e74ba9 thiếu khai báo extruder trong _RESUME_FINALIZE. VERIFIED 23/12 
 
 - Trước sửa, giả lập standby với idle_timeout.state=Printing hoặc KTC changing/error vẫn render PREP và LANE_UNLOAD. Bản sửa local yêu cầu Idle/Ready và KTC ready/uninitialized. Chặn khi thiếu trạng thái, đang sấy hoặc benchmark. PREP bị từ chối không tự chạy lại, không được ép biến prep_returned.
 - VERIFIED qua tests/test_afc.py. Chưa deploy, chưa thử khởi động Mode B. Phạm vi chỉ gồm afc_welcome và _AFC_BTN_PRESS, không bao gồm lệnh trực tiếp hay callback AFC khi cắm sợi.
+
+### KI-014 — Chọn lại cuộn sau retract và ID sai (P2, sửa local)
+
+VERIFIED offline trên AFC 790e74d và Moonraker 73e8d79. E đi 0 → 10 → 8 → chọn lại cùng lane → 10. AFC gốc xóa ID rồi gán lại, Moonraker hạ mốc E xuống 8 và ghi 12 mm. Patch 06eee7a giữ mốc, ghi 10 mm. ID "bad" từng gây ValueError trước khi sync lane, nay yêu cầu xóa ID. Chỉ bảo vệ set_active_spool. Không xử lý trường hợp thực sự tháo rồi lắp lại tool qua trạng thái không có lane. [Cách kiểm tra](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-014).
+
+### KI-015 — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2, OPEN)
+
+VERIFIED mô phỏng, UNKNOWN tần suất thực. RPC chọn cuộn thất bại có thể giữ ID cũ đến khi chọn lại thành công. Mẫu E cuối của T0 đến sau ID T1 ghi nhầm 1 mm vào T1, chiều ngược lại cũng tái hiện. Không có xác nhận giao dịch giữa hai luồng. Chưa coi lượng tiêu hao là chính xác. Khi được duyệt, đối chiếu timestamp, extruder, E, lane và active ID khi đổi tool, sau reconnect và trước đùn tiếp. Không tự retry lượng đã gửi nếu chưa biết server có ghi nhận. Không bật bridge thứ hai.

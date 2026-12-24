@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-23 20:43 +07:00
+- **Last Updated:** 2026-12-24 16:14 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
-- **Current Git Branch / Commit:** fix/afc-print-interlocks, thay đổi AFC tại 27e23b1 trên nền 53c6718. Checkout Pi 79e89ef cùng nội dung config/ với 9767e08.
+- **Current Git Branch / Commit:** fix/afc-spoolman-simulation, mã 06eee7a trên nền 942d2e8. Checkout Pi 79e89ef cùng nội dung config/ với 9767e08.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -100,10 +100,14 @@
 
 ## Known Issues & Blockers
 
-- Xem [KI-007 và KI-009 đến KI-013](KNOWN_ISSUES.md).
+- Xem [KI-007 và KI-009 đến KI-015](KNOWN_ISSUES.md).
 - Đã duyệt dừng và tắt tự khởi động bridge, merge/push và đồng bộ checkout. Không kích hoạt AFC hoặc thử phần cứng.
+
+- **Hoàn thành local 24/12** — KI-014 đã có patch và [mô phỏng AFC + Moonraker](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-014). KI-015 OPEN. Cần đối chiếu trình tự sự kiện RPC và E khi nghiệm thu, chưa xác nhận lượng tiêu hao thực. Không bật Mode B hay bridge.
 
 ## Deployment & Verification Status
 
-- **Deployment Status:** VERIFIED Mode A, Klipper ready, job complete, không pause. AFC chưa nạp. Pi giữ checkout 79e89ef và AFC gốc 790e74d. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
-- **Verification Status:** validate_repo 5/5, unittest 24/24 và check_afc_patch 10/10 trên Jinja2 3.1.6 và 2.11.3. Bản sửa CI chưa chạy trên GitHub. Chưa push, chưa deploy thay đổi Mode B, chưa thử phần cứng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
+- **VERIFIED local 24/12** — Python 3.14.7, validate_repo 5/5, unittest 24/24, check_afc_patch 10/10, check_print_scenarios 8/8. CI bổ sung chưa chạy trên GitHub. Chưa push, deploy hoặc thử phần cứng. Hai patch AFC độc lập, cả hai chưa áp trên Pi.
+
+- **Deployment Status:** VERIFIED Mode A lúc 16:09 +07 ngày 24/12, Klipper ready, đang in T0, không pause. AFC chưa nạp. Pi giữ checkout 79e89ef và AFC gốc 790e74d. RESUME và PRINT_START mới vẫn nạp. Không cài lại cấu hình hoặc restart dịch vụ máy in.
+- **Verification Status phiên 23/12:** validate_repo 5/5, unittest 24/24 và check_afc_patch 10/10 trên Jinja2 3.1.6 và 2.11.3. Bản sửa CI chưa chạy trên GitHub. Chưa push, chưa deploy thay đổi Mode B, chưa thử phần cứng. Phiên đồng bộ trước đã xác minh cấu hình trên Pi. Ba file thay đổi từ 4e74ba9 khớp byte với live, rsync dry-run giới hạn ba file không báo thay đổi. Không chạy install.sh khi đang in. Chưa thử pause/resume thật hoặc reboot.
