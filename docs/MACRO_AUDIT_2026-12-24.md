@@ -183,10 +183,10 @@ Tuy nhiên, qua rà soát sâu 9 nhóm macro, phát hiện **23 điểm rủi ro
 
 ---
 
-## Đề xuất lộ trình sửa lỗi (Chờ phê duyệt)
+## Đề xuất lộ trình sửa lỗi (Trạng thái thực hiện)
 
-- **Đợt 1 (An toàn vận hành cốt lõi — ưu tiên cao nhất cho Mode A & B):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-1`, `tests/test_macro_audit_batch1.py` 13/13 PASS, chưa deploy]** Sửa **MA-05**, **MA-06**, **MA-16**, **MA-01**, **MA-07**, **MA-08** + bổ sung unit test Jinja2 xác minh từng kịch bản lỗi.
-- **Đợt 2 (Chuẩn bị trước khi mở Mode B):** Sửa **MA-04** (recovery workflow Mode B) và **MA-19** (hold-time xác nhận nút DIP Mode B).
-- **Đợt 3 (Hoàn thiện extras & chuẩn mã nguồn):** Sửa **MA-21**, **MA-22**, **MA-02**, **MA-15**, **MA-17**, **MA-20**, **MA-23**.
+- **Đợt 1 (An toàn vận hành cốt lõi — ưu tiên cao nhất cho Mode A & B):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-1` `d97e26e`, `tests/test_macro_audit_batch1.py` 13/13 PASS, chưa deploy]** Sửa **MA-05**, **MA-06**, **MA-16**, **MA-01**, **MA-07**, **MA-08**.
+- **Đợt 2 (Chuẩn bị trước khi mở Mode B):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-2-3`, `tests/test_macro_audit_batch2_3.py` PASS, chưa deploy]** Sửa **MA-04** (`CONFIRM_TOOL_RECOVERY`) và **MA-19** (hold-time 1.2–6.0s cho nút DIP Mode B).
+- **Đợt 3 (Hoàn thiện extras & chuẩn mã nguồn):** **[ĐÃ SỬA LOCAL — `fix/macro-audit-batch-2-3`, `tests/test_macro_audit_batch2_3.py` PASS, chưa deploy]** Sửa **MA-21**, **MA-22**, **MA-02**, **MA-15**, **MA-17**, **MA-20**, **MA-23**.
 
-> **Lưu ý:** Đợt 1 chỉ mới sửa và kiểm thử tĩnh/Jinja2 ở môi trường phát triển cục bộ (`fix/macro-audit-batch-1`), **chưa triển khai lên `voron-local`** và chưa thử phần cứng. Đợt 2 & 3 chờ người vận hành phê duyệt.
+> **Lưu ý:** Toàn bộ Đợt 1–3 đã được sửa và kiểm thử tĩnh/Jinja2 (`validate_repo.py` 5/5, `unittest` 46/46) ở môi trường phát triển cục bộ (`fix/macro-audit-batch-2-3`), **chưa push GitHub, chưa triển khai lên `voron-local` và chưa thử nghiệm phần cứng thực tế**. Các mục còn lại (`MA-03`, `MA-09`, `MA-10`, `MA-11`, `MA-12`, `MA-13`, `MA-14`, `MA-18`) là giới hạn kiến trúc/thiết kế hoặc đã được giảm thiểu gián tiếp qua `MA-06`.

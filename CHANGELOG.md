@@ -4,6 +4,19 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Sửa lỗi Macro Đợt 2 & 3 (`fix/macro-audit-batch-2-3`)
+
+- **MA-04 (`config/Printer-Setup/print-macros.cfg`):** Thêm `CONFIRM_TOOL_RECOVERY` + `_CONFIRM_TOOL_RECOVERY_VERIFY` giúp người vận hành khởi tạo lại KTC và xác nhận đúng đầu in sau sự cố `tool_crash` ở Mode B (giải quyết deadlock trước `RESUME` mà vẫn giữ nguyên bảo vệ `KI-012`).
+- **MA-19 (`config/Printer-Setup/BoxTurtle/wgb5.cfg`):** Bổ sung cơ chế giữ nút 1.2–6.0 giây (`afc_down`) trong `_WGB_BTN_DISPATCH` cho Mode B trước khi gọi `_AFC_BTN_PRESS`, chống xả sợi nhầm khi chạm nhẹ nút DIP.
+- **MA-02 (`config/toolchanger/toolchanger-config.cfg`):** Chặn mềm `M109` không có `T` khi không có extruder active và chỉ truyền `S=` (bỏ `D=`) khi fallback về `M109.9999`.
+- **MA-15 (`config/Printer-Setup/prime-lines.cfg`):** Kiểm tra cảm biến sợi nhựa (dual-sensor Mode A/B) trong `_PRIME_LINES_TOOL` trước khi gia nhiệt và đùn prime.
+- **MA-17 (`config/Printer-Setup/fans-leds.cfg`):** Bổ sung cảnh báo trong `BED_FAN_OFF`/`BED_FAN_ON` khi sấy nhựa hoặc in đang chạy.
+- **MA-20 (`config/Printer-Setup/BoxTurtle/bt-controls.cfg`, `config/Printer-Setup/AFC/AFC_Hardware.cfg`):** Thêm `description:` và lọc dội tiếp điểm `< 50 ms` cho `_BT_KEY`; thêm guard `"AFC" in printer` cho `BT_AFC_STATUS`.
+- **MA-21 (`config/Printer-Setup/extras/tool-temp-bench.cfg`):** Đưa lệnh đặt `_TOOL_HEATUP_VARS.is_running = 1` xuống sau bước park đầu in để tránh kẹt khóa khi park lỗi.
+- **MA-22 (`config/Printer-Setup/extras/test-speed.cfg`):** Mặc định `Y_MIN >= 120 mm` (`params_safe_y`) trên StealthChanger trong `TEST_SPEED` và in sẵn lệnh khôi phục `SET_VELOCITY_LIMIT` khi bắt đầu `TEST_SPEED`/`TEST_Z_SPEED`.
+- **MA-23 (`config/Printer-Setup/extras/filament-dryer.cfg`):** Đổi LED sấy sang màu cam sau khi `M140` và `SET_FAN_SPEED` chạy xong.
+- Thêm 9 unit test Jinja2 tại `tests/test_macro_audit_batch2_3.py` (`validate_repo.py` 5/5 PASS, `unittest` 46/46 PASS). Chưa push và chưa deploy lên Pi.
+
 ### 2026-12-24 — Sửa lỗi Macro Đợt 1 (`fix/macro-audit-batch-1`)
 
 - **MA-01 (`config/toolchanger/toolchanger-config.cfg`):** Không tự xóa `_TOOL_RECOVERY.required` trong `after_change_gcode` khi máy đang ở trạng thái `paused`; giữ khóa recovery cho tới khi `RESUME` hoặc `CANCEL_PRINT` xác minh.

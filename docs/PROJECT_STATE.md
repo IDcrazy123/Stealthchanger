@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-24 20:15 +07:00
+- **Last Updated:** 2026-12-24 20:22 +07:00
 - **Current Stable Version:** main, mốc đồng bộ cấu hình live `c53b3e6` / `79e89ef` (Mode A, có bản sửa KI-009); `origin/main` hiện tại `9767e08` (thêm 2 commit CI/docs không đổi `config/`).
-- **Current Git Branch / Commit:** `fix/macro-audit-batch-1` (tách từ `docs/macro-audit-20261224` `6ed756a`). Checkout Pi `79e89ef` cùng nội dung `config/` với `9767e08`.
+- **Current Git Branch / Commit:** `fix/macro-audit-batch-2-3` (trên nền `fix/macro-audit-batch-1` `d97e26e`). Checkout Pi `79e89ef` cùng nội dung `config/` với `9767e08`.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -88,6 +88,7 @@
 - [x] KI-012 đã sửa local trên fix/afc-print-interlocks. Bản vá có tùy chọn cho AFC 790e74d, kiểm tra KTC trước và sau chờ nhiệt, một đường phục hồi vị trí và xác nhận bằng resume_count. [Quy trình và rollback](DEPLOYMENT.md#ki-012).
 - [x] **Kiểm toán toàn diện 9 nhóm macro người dùng (`2026-12-24 19:05 +07`, chỉ đọc — tổng hợp lỗi trước sửa sau):** Rà soát toàn bộ `toolchanger-config.cfg`, `T0..T4.cfg`, `print-macros.cfg`, `tool-crash.cfg`, `nozzle-clean.cfg`, `prime-lines.cfg`, `calibration-probe.cfg`, `fans-leds.cfg`, `BoxTurtle/*`, `AFC/*` và `extras/*`; lập báo cáo 23 phát hiện (`6 P1`, `9 P2`, `8 P3`) tại [`docs/MACRO_AUDIT_2026-12-24.md`](MACRO_AUDIT_2026-12-24.md). Không sửa `.cfg` và không tác động production (`voron-local` đang in `Boxturtle_ABS_1h42m.gcode` trên `T0`, Mode A).
 - [x] **Sửa lỗi Macro Đợt 1 (`2026-12-24 20:15 +07`, local trên `fix/macro-audit-batch-1`):** Đã sửa `MA-01` (`toolchanger-config.cfg`), `MA-05`/`MA-06`/`MA-07`/`MA-08` (`print-macros.cfg`, `fans-leds.cfg`), `MA-16` (`calibration-probe.cfg`) và bổ sung 13 unit test Jinja2 tại `tests/test_macro_audit_batch1.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 37/37 PASS. Chưa push GitHub và chưa deploy lên `voron-local`.
+- [x] **Sửa lỗi Macro Đợt 2 & 3 (`2026-12-24 20:22 +07`, local trên `fix/macro-audit-batch-2-3`):** Đã hoàn tất Đợt 2 (`MA-04` thêm `CONFIRM_TOOL_RECOVERY`, `MA-19` giữ nút 1.2–6.0s cho Mode B trong `_WGB_BTN_DISPATCH`) và Đợt 3 (`MA-02`, `MA-15`, `MA-17`, `MA-20`, `MA-21`, `MA-22`, `MA-23`) kèm 9 unit test Jinja2 tại `tests/test_macro_audit_batch2_3.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 46/46 PASS. Chưa push GitHub và chưa deploy lên `voron-local`.
 
 ## In Progress
 
@@ -99,7 +100,7 @@
 2. BLOCKED Mode B cho đến khi áp bản vá và nghiệm thu KI-012 (AFC PAUSE/RESUME), xác minh KI-013, đủ PTFE và được phê duyệt. Giữ bridge KTC tắt, xác minh AFC là nguồn chọn cuộn duy nhất khi tích hợp Spoolman.
 3. KI-001 theo dõi EBB4. Tại thời điểm kiểm tra can0 không báo bus-off, lỗi hoặc drop, klippy.log hiện tại không có dòng mất kết nối EBB4. Chưa kết luận ổn định dài hạn.
 4. Lập kế hoạch đồng bộ firmware MCU trên mạng CAN (`KI-004`).
-5. Chờ phê duyệt push/triển khai Đợt 1 (`fix/macro-audit-batch-1`: `MA-01`, `MA-05`, `MA-06`, `MA-07`, `MA-08`, `MA-16`) và/hoặc tiếp tục sửa Đợt 2 Mode B (`MA-04`, `MA-19`) và Đợt 3 Extras (`MA-21`, `MA-22`, `MA-02`, `MA-15`, `MA-17`, `MA-20`, `MA-23`) theo [`docs/MACRO_AUDIT_2026-12-24.md`](MACRO_AUDIT_2026-12-24.md).
+5. Chờ phê duyệt merge/push toàn bộ Đợt 1–3 (`fix/macro-audit-batch-2-3`, đã sửa 15 mục `MA-01..23` có thể vá bằng macro, `unittest` 46/46 PASS) và triển khai lên `voron-local` khi máy rảnh theo [`docs/DEPLOYMENT.md`](DEPLOYMENT.md).
 
 ## Known Issues & Blockers
 
