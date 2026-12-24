@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Kiểm toán toàn diện 9 nhóm Macro người dùng (`docs/macro-audit-20261224`)
+
+- Thêm báo cáo kiểm toán chi tiết từng phần [`docs/MACRO_AUDIT_2026-12-24.md`](docs/MACRO_AUDIT_2026-12-24.md) đánh giá toàn bộ macro G-code/Jinja2 tự viết (`toolchanger-config.cfg`, `print-macros.cfg`, `tool-crash.cfg`, `nozzle-clean.cfg`, `prime-lines.cfg`, `calibration-probe.cfg`, `fans-leds.cfg`, `BoxTurtle/*`, `AFC/*`, `extras/*`) với 23 phát hiện phân loại P1–P3 theo nguyên tắc tổng hợp lỗi trước, sửa sau.
+- Cập nhật `docs/INDEX.md` và `docs/PROJECT_STATE.md`. Chưa sửa file `.cfg` và chưa tác động production.
+
 ### 2026-12-24 — Phục hồi KI-015 (local 0cecd5c)
 
 - Thêm SQLite tùy chọn cho Moonraker guard. Khôi phục hàng đợi, tách PUT bị gián đoạn để đối soát và chặn gửi khi ghi đĩa lỗi.
