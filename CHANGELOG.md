@@ -4,6 +4,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Tổng duyệt & Đánh giá rủi ro trước khi Push (`fix/macro-audit-batch-2-3`)
+
+- Đối chiếu toàn bộ 13 commit (34 tệp) vượt trước `origin/main`, kiểm tra tương thích Python `3.11.2` / Jinja2 `2.11.3` và xác minh trực tiếp mux command `SET_PRESSURE_ADVANCE EXTRUDER=...` trên Klipper `v0.14.0-17` của `voron-local` (chỉ đọc).
+- Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 46/46 PASS, 0 lỗi rò rỉ secret/CAN UUID, không thay đổi tọa độ/pin/giới hạn nhiệt. Sẵn sàng push nhánh `fix/macro-audit-batch-2-3` lên GitHub để chạy CI (chờ phê duyệt trước khi push/merge vào `main`).
+
 ### 2026-12-24 — Sửa lỗi Macro Đợt 2 & 3 (`fix/macro-audit-batch-2-3`)
 
 - **MA-04 (`config/Printer-Setup/print-macros.cfg`):** Thêm `CONFIRM_TOOL_RECOVERY` + `_CONFIRM_TOOL_RECOVERY_VERIFY` giúp người vận hành khởi tạo lại KTC và xác nhận đúng đầu in sau sự cố `tool_crash` ở Mode B (giải quyết deadlock trước `RESUME` mà vẫn giữ nguyên bảo vệ `KI-012`).
