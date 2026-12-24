@@ -314,3 +314,18 @@ Tuy nhiên, qua rà soát sâu 9 nhóm macro, phát hiện **23 điểm rủi ro
   - **P2/P3 đã sửa:** `MA-11` (`tool-crash.cfg`), `MA-24`/`MA-25` (`toolchanger-config.cfg`), `MA-29`/`MA-30`/`MA-31` (`print-macros.cfg`), `MA-36` (`prime-lines.cfg`), `MA-37` (`calibration-probe.cfg`), `MA-39` (`fans-leds.cfg`), `MA-45` (`filament-dryer.cfg`), `MA-46` (`test-speed.cfg`).
   - **Kiểm thử bổ sung:** `tests/test_macro_audit_round2.py` (12 test) + cập nhật `tests/test_macro_audit_batch2_3.py` (`test_ma15`, `test_ma21`).
   - **Còn giữ nguyên / không cần đổi:** `MA-33`, `MA-34`, `MA-38`, `MA-40`, `MA-41`, `MA-42`, `MA-43` (giới hạn kiến trúc Klipper hoặc chính sách trạng thái đã chốt trong `test_afc.py`).
+
+---
+
+## Vòng 3 — Đánh giá tổng thể sau triển khai Mode A (`main` `94dc8bf` / `1d76333`, chỉ đọc)
+
+> **Mục tiêu:** Rà soát lại toàn bộ 9 nhóm macro trên bản `main` đã triển khai thực tế lên `voron-local` (`1d76333`), kiểm chứng không còn lỗi P0/P1 và tổng hợp các điểm biên tinh vi còn lại trước khi quyết định có sửa thêm hay không.
+> **Kết quả tổng quan:** **0 P0**, **0 P1**. Hệ thống macro hiện đạt mức an toàn vận hành cao và nhất quán giữa Mode A/Mode B. Phát hiện thêm **2 điểm biên P2** (`MA-47`, `MA-49`) và **1 lưu ý P3** (`MA-48`).
+
+| Mã | Mức độ | Nhóm & Vị trí (`VERIFIED`) | Mô tả lỗi / Kịch bản kích hoạt | Tác động vận hành | Hướng sửa đề xuất |
+|---|---|---|---|---|---|
+| **MA-47** | **P2** | Phần 2 — `print-macros.cfg:713-728` (`PAUSE`) | Khi `PRINT_START` đang chạy (`print_stats.state == "printing"`, `_PRINT_STATE.state == "starting"`), nếu người dùng bấm `PAUSE` thủ công trên UI, `PAUSE` vẫn chấp nhận và chuyển `_PRINT_STATE` thành `"paused"`; khi bấm `RESUME`, `_LED_RESUME_WRAPPER` đổi `_PRINT_STATE` thành `"printing"`, khiến các bước còn lại của `PRINT_START` (`CLEAN_NOZZLE`, `QUAD_GANTRY_LEVEL`, `PRIME_LINES`) bị soft-reject. | Hỏng chuỗi `PRINT_START` nếu bấm `PAUSE` thủ công giữa giai đoạn chuẩn bị (hướng đúng khi cần dừng giữa `PRINT_START` là `CANCEL_PRINT`). | Trong `PAUSE`, từ chối mềm (`RESPOND TYPE=error`) khi `phase == "starting"` và hướng dẫn dùng `CANCEL_PRINT` nếu muốn dừng quá trình khởi động in. |
+| **MA-49** | **P2** | Phần 2 — `print-macros.cfg:851-856, 900` (`_RESUME_AFTER_TOOL_CHECK`, `_RESUME_FINALIZE`) | Ở Mode A (`"AFC" not in printer`), `_RESUME_AFTER_TOOL_CHECK` xóa `RESUME.idle_state = False` **trước** khi chạy `M109`. Nếu `M109` bị gián đoạn hoặc `_RESUME_FINALIZE` từ chối resume sau `M109`, lần bấm `RESUME` kế tiếp sẽ không tự gia nhiệt lại (trong khi Mode B đã dời việc xóa `idle_state = False` sang `_RESUME_FINALIZE` sau `RESUME_BASE`). | Bất tiện khi phục hồi sau `tool_crash` (`MA-32`) hoặc `idle_timeout` ở Mode A nếu lần `RESUME` đầu tiên bị hủy giữa chừng. | Bỏ xóa sớm ở `_RESUME_AFTER_TOOL_CHECK` và xóa `RESUME.idle_state = False` trong `_RESUME_FINALIZE` (sau `RESUME_BASE`) thống nhất cho **cả Mode A và Mode B**. |
+| **MA-48** | **P3** | Phần 2 — `print-macros.cfg:302-304` (`_PRINT_START_HEAT_SOAK`) | Dùng `G4 P{soak.seconds * 1000}` (tới 90 s cho ABS/ASA). Trong thời gian `G4`, lệnh `CANCEL_PRINT` từ UI phải chờ hết dwell mới thực thi (hành vi chuẩn của Klipper). | Chậm phản hồi khi hủy bản in trong lúc heat soak dài. | Chấp nhận được; chỉ cần ghi nhận vận hành (hoặc chia nhỏ dwell nếu cần). |
+
+- **Trạng thái thực hiện Vòng 3 (`2026-12-24`):** Đã sửa local **`MA-47`** và **`MA-49`** trong `config/Printer-Setup/print-macros.cfg`, bổ sung 2 unit test trong `tests/test_macro_audit_round2.py` (`validate_repo.py` 5/5 PASS, `unittest` 60/60 PASS). Chưa push/deploy lên `voron-local`.

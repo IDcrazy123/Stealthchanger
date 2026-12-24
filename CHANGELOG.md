@@ -4,6 +4,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-24 — Sửa 2 điểm P2 cuối Vòng 3 (`MA-47`, `MA-49`)
+
+- **MA-47 (`config/Printer-Setup/print-macros.cfg`):** Soft-reject `PAUSE` thủ công khi `_PRINT_STATE == "starting"` và hướng dẫn dùng `CANCEL_PRINT` để tránh hỏng chuỗi `PRINT_START`.
+- **MA-49 (`config/Printer-Setup/print-macros.cfg`):** Dời `SET_GCODE_VARIABLE MACRO=RESUME VARIABLE=idle_state VALUE=False` từ `_RESUME_AFTER_TOOL_CHECK` sang sau `RESUME_BASE` trong `_RESUME_FINALIZE` thống nhất cho cả Mode A và Mode B.
+- Bổ sung 2 unit test trong `tests/test_macro_audit_round2.py` (`validate_repo.py` 5/5 PASS, `unittest` 60/60 PASS). Chưa push/deploy lên `voron-local`.
+
 ### 2026-12-24 — Merge `main` (`1d76333`) & Triển khai Mode A lên `voron-local`
 
 - Xác minh GitHub Actions CI run `51597038856` PASS 100%, fast-forward `main` đến `1d76333` và đồng bộ `~/Stealthchanger` trên `voron-local`.

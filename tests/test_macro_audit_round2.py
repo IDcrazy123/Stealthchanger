@@ -217,6 +217,52 @@ class MacroAuditRound2Tests(unittest.TestCase):
         )
         self.assertIn("VERIFY_TOOL_DETECTED T=0", out)
 
+    # --- MA-47: PAUSE soft-rejects during PRINT_START (phase=starting) ---
+    def test_ma47_pause_soft_rejects_during_print_start(self):
+        pause = load_macro("Printer-Setup/print-macros.cfg", "PAUSE")
+        p = five_tool_printer()
+        p["print_stats"]["state"] = "printing"
+        p["gcode_macro _PRINT_STATE"]["state"] = "starting"
+        out = pause.render(printer=p, params={}, rawparams="")
+        self.assertIn("RESPOND TYPE=error", out)
+        self.assertIn("CANCEL_PRINT", out)
+        self.assertNotIn("PAUSE_BASE", out)
+        self.assertNotIn("_TOOLHEAD_PARK_PAUSE_CANCEL", out)
+
+    # --- MA-49: Mode A keeps RESUME.idle_state=True until _RESUME_FINALIZE succeeds ---
+    def test_ma49_mode_a_clears_idle_state_only_in_resume_finalize(self):
+        check = load_macro("Printer-Setup/print-macros.cfg", "_RESUME_AFTER_TOOL_CHECK")
+        finalize = load_macro("Printer-Setup/print-macros.cfg", "_RESUME_FINALIZE")
+        p = five_tool_printer()
+        p["pause_resume"]["is_paused"] = True
+        p["gcode_macro _PRINT_STATE"].update(state="paused", paused_tool=0)
+        p["gcode_macro RESUME"] = {
+            "last_extruder_temp": {"restore": True, "temp": 245.0},
+            "restore_idle_timeout": 1800,
+            "idle_state": True,
+        }
+        p["gcode_macro _CLIENT_VARIABLE"] = {"runout_sensor": "", "speed_move": 100.0, "user_resume_macro": "_LED_RESUME_WRAPPER"}
+        p["configfile"]["settings"]["pause_resume"] = {"recover_velocity": 50.0}
+        p["idle_timeout"] = {"state": "Ready"}
+        p["filament_switch_sensor filament_sensor_T0"] = {"enabled": True, "filament_detected": True}
+        p["extruder"]["can_extrude"] = False
+
+        out_check = check.render(printer=p, params={})
+        self.assertIn("M109 S245.0", out_check)
+        self.assertNotIn("VARIABLE=idle_state VALUE=False", out_check)
+
+        # If _RESUME_FINALIZE refuses (still cold), idle_state is NOT cleared.
+        out_refuse = finalize.render(printer=p, params={"VELOCITY": 100.0})
+        self.assertIn("RESUME refused", out_refuse)
+        self.assertNotIn("VARIABLE=idle_state VALUE=False", out_refuse)
+
+        # Once hot and ready, _RESUME_FINALIZE runs RESUME_BASE then clears idle_state.
+        p["extruder"]["can_extrude"] = True
+        out_ok = finalize.render(printer=p, params={"VELOCITY": 100.0})
+        self.assertIn("RESUME_BASE VELOCITY=100.0", out_ok)
+        self.assertIn("SET_GCODE_VARIABLE MACRO=RESUME VARIABLE=idle_state VALUE=False", out_ok)
+        self.assertLess(out_ok.index("RESUME_BASE"), out_ok.index("VARIABLE=idle_state VALUE=False"))
+
 
 if __name__ == "__main__":
     unittest.main()
