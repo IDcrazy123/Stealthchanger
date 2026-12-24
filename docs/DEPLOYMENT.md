@@ -25,6 +25,11 @@ Script cuối kiểm SHA-256, git apply --check, áp thử rồi đảo patch tr
 3. Ba file print-macros.cfg, AFC.cfg và AFC_Hardware.cfg phải cùng phiên bản với patch. Giữ tùy chọn stealthchanger_pause_resume=True trong [AFC]. AFC gốc chưa hỗ trợ tùy chọn, có thể bị Klipper từ chối cấu hình. Không xóa tùy chọn để khởi động tạm. Chỉ đổi Mode B, restart và thử phần cứng khi được phê duyệt riêng. Kiểm tra PREP, hai handler đã đổi tên, biến resume_count, trạng thái tool, lỗi và warnings trước nghiệm thu.
 4. Rollback khi rảnh và được duyệt bằng bộ backup Mode A đồng bộ. Khi xác nhận chỉ có bản vá trên đúng nguồn, kiểm tra git apply --reverse --check trước khi đảo bằng git apply --reverse. Nếu có thay đổi khác, dừng và so sánh thủ công. Xác nhận hash file gốc, không làm mất dữ liệu AFC.var mới hoặc ghi đè thay đổi ngoài phạm vi. Sau restart được duyệt, xác minh ready, 5 sensor legacy, AFC không nạp, không cảnh báo.
 
+## Nhật ký 2026-12-24 20:56 +07 — Triển khai `614eb88` (`MA-47`, `MA-49`) lên Mode A
+
+- **Dry-run & Triển khai:** Pull `614eb88` trên `voron-local`, `VORON_DEPLOY_DRY_RUN=1` xác nhận chỉ thay đổi nội dung `Printer-Setup/print-macros.cfg`, giữ nguyên `SAVE_CONFIG` và 0 diff runtime. Triển khai bằng `install.sh`, backup tại `/home/voron/printer_data/config_backups/config-install-20261224-205544-Qc6O9c`.
+- **Restart & Xác minh:** `POST /printer/restart` → `ok`; xác minh runtime: `state: ready`, `warnings: []`, `print_stats: standby`, `AFC_LOADED: False`, `MA47_LOADED: True`, `MA49_LOADED: True`.
+
 ## Nhật ký 2026-12-24 20:46 +07 — Merge `main` (`1d76333`) & Triển khai Mode A (Macro Audit Đợt 1–4)
 
 - **CI xác minh trước merge:** GitHub Actions run `51597038856` (`1d76333`) PASS cả 2 job (`Validate repository` + `Unit tests`).
