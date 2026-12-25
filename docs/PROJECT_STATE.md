@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-25 19:53 +07:00
-- **Current Stable Version:** `main` tại `57bb876` (đã đồng bộ local, `origin/main` và `voron-local` — Mode A active, gồm `MC-01`–`MC-07` multi-color macro fixes).
-- **Current Git Branch / Commit:** `main` (`57bb876` + commit cập nhật tài liệu triển khai). Checkout Pi đồng bộ `origin/main`.
+- **Last Updated:** 2026-12-25 20:07 +07:00
+- **Current Stable Version:** `main` tại `45201e5` (đã đồng bộ local, `origin/main` và `voron-local` — Mode A active, đã đóng 9/9 `MC-01`–`MC-09` + `OBS-01`/`OBS-02`).
+- **Current Git Branch / Commit:** `main` (`45201e5` + commit cập nhật tài liệu triển khai). Checkout Pi đồng bộ `origin/main`.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -113,7 +113,8 @@
   - `OBS-02` + `MC-08` (`toolchanger-config.cfg`): Dời `START_CRASH_DETECTION` (và kiểm tra cảm biến sợi `MC-01`) xuống cuối `after_change_gcode` sau `SET_INPUT_SHAPER` để không bật crash watchdog sớm ~4 s khi đầu in vẫn đang rời dock; bỏ gọi lặp `_SYNC_INACTIVE_LEDS` (`4 × G4 P10 = 40 ms` dwell + 12 lệnh CAN LED thừa mỗi lần đổi đầu, vì `dropoff_gcode` đã đặt đầu cũ về `standby`).
   - `MC-09` (`BoxTurtle/wgb5.cfg`): `_WGB_BTN_DISPATCH` (Mode B) bỏ qua cạnh `DOWN` khi máy đang bận/in/pause.
   - Sửa cắt chuỗi `M117 Stopped; inspect tool` → `M117 Stopped - inspect tool` trong `_PRINT_END_FINALIZE` (`print-macros.cfg`).
-  - Bổ sung & cập nhật test khóa hồi quy tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS). Chưa push GitHub và chưa deploy lên `voron-local` (chờ phê duyệt cuối).
+  - Bổ sung & cập nhật test khóa hồi quy tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS).
+- [x] **Merge `main` & Triển khai Mode A (`45201e5`) lên `voron-local` (`2026-12-25 20:07 +07`):** Xác nhận GitHub Actions CI run `51789559079` PASS (`completed / success`), pull `~/Stealthchanger` về `45201e5`, chạy `VORON_DEPLOY_DRY_RUN=1` PASS (đúng 3 file `.cfg` đổi, render đủ 9 MCU, giữ nguyên `SAVE_CONFIG`), triển khai qua `install.sh` (backup `/home/voron/printer_data/config_backups/config-install-20261225-200650-XNfsRQ`), restart Klipper (`POST /printer/restart` → `ok`). Xác minh runtime: `state: ready`, `0 warnings`, `print_stats: standby`, `AFC_LOADED: False`, `OBS01_LOADED: True`, `MC08_NO_SYNC: True`, `MC09_LOADED: True`.
 
 ## In Progress
 
@@ -138,5 +139,5 @@
 
 - **VERIFIED local 24/12** — Python 3.14.7, validate_repo 5/5, unittest 24/24, check_afc_patch 10/10, check_print_scenarios 12/12 (80 ca đổi tool có kiểm tổng mm), check_usage_recovery 9/9. CI bổ sung chưa chạy trên GitHub. Chưa push, deploy hoặc thử phần cứng. Hai patch AFC và patch Moonraker chưa áp trên Pi.
 
-- **Deployment Status:** `VERIFIED` Mode A lúc `2026-12-25 16:18 +07`, Klipper `ready`, `0 warnings`, `AFC_LOADED: False`, `MC-01`–`MC-07` đã nạp. Pi đồng bộ `main` (`57bb876`, backup `/home/voron/printer_data/config_backups/config-install-20261225-161719-WpGans`). Các patch AFC/Moonraker chỉ chép sẵn vào `scripts/patches/`, chưa áp dụng.
-- **Verification Status (`2026-12-25 19:53`):** `validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS trên nhánh `fix/live-print-stability` (đóng đủ `MC-01`–`MC-09` + `OBS-01`/`OBS-02`). Chưa push GitHub và chưa triển khai nhánh này lên `voron-local`.
+- **Deployment Status:** `VERIFIED` Mode A lúc `2026-12-25 20:07 +07`, Klipper `ready`, `0 warnings`, `AFC_LOADED: False`, `OBS-01`/`OBS-02`/`MC-01`–`MC-09` đã nạp. Pi đồng bộ `main` (`45201e5`, backup `/home/voron/printer_data/config_backups/config-install-20261225-200650-XNfsRQ`). Các patch AFC/Moonraker chỉ chép sẵn vào `scripts/patches/`, chưa áp dụng.
+- **Verification Status (`2026-12-25 20:07`):** `validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS, GitHub Actions CI PASS (`51789559079`), live Klipper runtime `ready` (`0 warnings`). Đã nghiệm thu 2 bản in test 2 màu phủ đủ `T0`–`T4` trên `57bb876`; chưa nghiệm thu phần cứng `PAUSE`/`RESUME` thật hoặc `tool_crash` thật.

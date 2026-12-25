@@ -10,7 +10,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 - **OBS-02 & MC-08 (`config/toolchanger/toolchanger-config.cfg`):** Dời `START_CRASH_DETECTION` và kiểm tra cảm biến sợi `MC-01` xuống cuối `after_change_gcode` sau `SET_INPUT_SHAPER` (tránh bật watchdog sớm ~4 s khi đầu in đang rời dock); bỏ `_SYNC_INACTIVE_LEDS` dư thừa khỏi `after_change_gcode` (tiết kiệm `40 ms` dwell và 12 lệnh CAN LED mỗi lần đổi màu vì `dropoff_gcode` đã chuyển đầu cũ sang `standby`).
 - **MC-09 (`config/Printer-Setup/BoxTurtle/wgb5.cfg`):** `_WGB_BTN_DISPATCH` (Mode B) bỏ qua cạnh `DOWN` khi máy đang bận/in/pause.
 - **Display fix (`config/Printer-Setup/print-macros.cfg`):** Sửa `M117 Stopped; inspect tool` → `M117 Stopped - inspect tool` trong `_PRINT_END_FINALIZE` để tránh bị bộ phân tích comment `;` của Klipper cắt chữ.
-- Bổ sung 2 test mới + cập nhật 2 test tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS). Chưa push và chưa deploy lên `voron-local`.
+- Bổ sung 2 test mới + cập nhật 2 test tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS, GitHub Actions CI run `51789559079` PASS). Đã merge `main` (`45201e5`), chạy `VORON_DEPLOY_DRY_RUN=1` và triển khai Mode A lên `voron-local` (backup `config-install-20261225-200650-XNfsRQ`, Klipper `ready`, `0 warnings`, `AFC_LOADED: False`).
 
 ### 2026-12-25 — Giám sát chỉ đọc 2 bản in test 2 màu liên tiếp (`Dia_ABS_2m37s.gcode` `T1`+`T2` & `Dia_PETG_2m31s.gcode` `T3`+`T4`) trên `voron-local` (`2d6ba3f`)
 

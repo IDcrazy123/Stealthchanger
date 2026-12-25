@@ -3,7 +3,7 @@
 > **Ngày thực hiện:** 2026-12-25 (`VERIFIED` phát hiện ban đầu trên `be9bb5b` / commit `91b2e7d`; đã sửa `MC-01`–`MC-07` và khóa hồi quy trên nhánh `fix/multicolor-macro-risks`, chưa push/deploy production `voron-local`).
 > **Phạm vi:** Toàn bộ macro do người dùng tự viết trong `config/` (18 file Mode A + 2 file Mode B). **Loại trừ hoàn toàn** macro từ các nguồn clone (`mainsail.cfg`, `toolchanger/readonly-configs/*`, mã nguồn upstream `AFC-Klipper-Add-On`).
 > **Bộ giả lập kiểm chứng:** [`tests/test_multicolor_simulation.py`](../tests/test_multicolor_simulation.py) (`13/13 PASS`, chạy trên template Jinja2 thật của Klipper `{}`/`{% %}`).
-> **Trạng thái khắc phục:** Đã đóng **9/9 rủi ro (`MC-01`–`MC-09`)** cùng 2 tối ưu thực tế `OBS-01`/`OBS-02`: `MC-01`–`MC-07` đã triển khai Mode A (`57bb876`), `MC-08`/`MC-09`/`OBS-01`/`OBS-02` hoàn tất trên nhánh `fix/live-print-stability` (`75/75 PASS`, chờ phê duyệt push/deploy).
+> **Trạng thái khắc phục:** Đã đóng **9/9 rủi ro (`MC-01`–`MC-09`)** cùng 2 tối ưu thực tế `OBS-01`/`OBS-02` và triển khai Mode A lên `voron-local` (`45201e5`, CI run `51789559079` PASS, `75/75 PASS`, Klipper `ready`, `0 warnings`).
 
 ---
 
