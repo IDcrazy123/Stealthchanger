@@ -4,6 +4,14 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-25 — Giám sát chỉ đọc 2 bản in test 2 màu liên tiếp (`Dia_ABS_2m37s.gcode` `T1`+`T2` & `Dia_PETG_2m31s.gcode` `T3`+`T4`) trên `voron-local` (`2d6ba3f`)
+
+- Theo dõi trọn vẹn 2 bản in liên tiếp phủ đủ cả 5 đầu `T0`–`T4` sau khi triển khai `57bb876` (`MC-01`–`MC-07`):
+  1. `Dia_ABS_2m37s.gcode` (`T1`+`T2` ABS `260→250 °C`, bàn `105 °C`, `T0` purge PETG `235 °C`, `Heat soak 90s`).
+  2. `Dia_PETG_2m31s.gcode` (`T3`+`T4` PETG `240→235 °C`, bàn `80 °C`, `T0` purge PETG `240 °C`, `Heat soak skipped` do bàn ấm `bed rise=3.3 °C`).
+- Xác minh thực tế: **`0` lỗi / `0` cảnh báo Klipper** (không cần sửa `.cfg`), `can0` đạt `1,293,150 RX / 355,109 TX` với `0` errors/dropped/retries trên cả 9 MCU (`EBB0`–`EBB4`, `cartographer`, `wgb1`–`wgb2`), QGL 2 retry (`0.00686 mm` / `0.006122 mm`), Touch Home đạt ngay lần đầu (`-0.063 mm` / `-0.048 mm`), `PRINT_END` dock đầu in & park shuttle rỗng an toàn, reset PA `0.0` cho cả 5 extruder và xóa `used_tools`.
+- Ghi nhận các điểm theo dõi cho bản in ABS dài giờ: `M109` lặp từ OrcaSlicer sau `T<n>`, `cartographer_coil` đạt `56.7 °C` sau 13 phút bàn `105 °C`, và `START_CRASH_DETECTION` bật ~4 s trước khi `Selected tool` kết thúc.
+
 ### 2026-12-25 — Sửa rủi ro in nhiều màu P1 (`MC-01`–`MC-03`) & P2 (`MC-04`–`MC-07`) (`fix/multicolor-macro-risks`)
 
 - **MC-01 (`config/toolchanger/toolchanger-config.cfg`):** `after_change_gcode` kiểm tra cảm biến sợi (Mode A & Mode B) của đầu vừa mount khi `_PRINT_STATE == "printing"` và gọi `_FILAMENT_RUNOUT_PAUSE` ngay nếu cảm biến trống, chặn in không khí âm thầm sau cửa sổ debounce đổi đầu hoặc đứt sợi trên dock.
