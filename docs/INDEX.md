@@ -19,3 +19,11 @@ Tài liệu chỉ dẫn trung tâm là [`../AGENTS.md`](../AGENTS.md). Dưới �
 | [`MIGRATION_KTC_BTC.md`](MIGRATION_KTC_BTC.md) | Phân tích so sánh KTC-Easy vs BTC Toolchanger và kế hoạch chuyển đổi nghiên cứu | Khi đánh giá hoặc lập kế hoạch chuyển sang BTC |
 | [`BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md) | Thiết kế kiến trúc tích hợp BoxTurtle (2x WGB V3) + AFC + Spoolman 5-lane direct-to-toolhead | **Bắt buộc đọc khi triển khai BoxTurtle/AFC/Spoolman** |
 | [`REFERENCES.md`](REFERENCES.md) | Tổng hợp toàn bộ nguồn tham khảo, upstream repos (WGB, AFC, Spoolman, Cartographer, KTC, Lineux...) | Khi tra cứu tài liệu gốc hoặc tích hợp module mới |
+
+## Lưu trữ lạnh (`docs/archive/` — không cần nạp đầu phiên)
+
+| Tài liệu | Mục đích |
+|---|---|
+| [`archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md) | Nhật ký các hạng mục đã hoàn thành giai đoạn `2026-12-22`–`2026-12-24` (xoay vòng từ `PROJECT_STATE.md`) |
+| [`archive/RESOLVED_ISSUES.md`](archive/RESOLVED_ISSUES.md) | Chi tiết bằng chứng & rollback của các lỗi `KI-*` đã đóng (xoay vòng từ `KNOWN_ISSUES.md`) |
+| [`archive/CHANGELOG-2026-12-22-24.md`](archive/CHANGELOG-2026-12-22-24.md) | Lịch sử chi tiết `CHANGELOG` giai đoạn `2026-12-22`–`2026-12-24` |

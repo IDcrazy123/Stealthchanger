@@ -152,6 +152,34 @@ def check_secrets() -> list[str]:
     return errors
 
 
+# Hot / growing Markdown documentation budgets (max_lines, max_kb, archive_hint)
+# Keeps AI Agent startup context bounded long-term; rotate older history into docs/archive/.
+DOC_BUDGETS = {
+    "AGENTS.md": (180, 20, "Keep rules concise; move deep specs into docs/"),
+    "docs/PROJECT_STATE.md": (120, 16, "Move older completed tasks into docs/archive/SESSION_LOG-YYYY-MM.md"),
+    "docs/KNOWN_ISSUES.md": (120, 16, "Move RESOLVED issues into docs/archive/RESOLVED_ISSUES.md"),
+    "CHANGELOG.md": (160, 20, "Rotate older changelog sections into docs/archive/CHANGELOG-YYYY-MM.md"),
+}
+
+
+def check_doc_budgets() -> list[str]:
+    errors = []
+    for rel_path, (max_lines, max_kb, hint) in DOC_BUDGETS.items():
+        path = REPO_ROOT / rel_path
+        if not path.is_file():
+            errors.append(f"Missing required doc: {rel_path}")
+            continue
+        raw = path.read_bytes()
+        lines = raw.decode("utf-8-sig").splitlines()
+        size_kb = len(raw) / 1024.0
+        if len(lines) > max_lines or size_kb > max_kb:
+            errors.append(
+                f"Doc budget exceeded for {rel_path}: {len(lines)} lines / {size_kb:.1f} KB "
+                f"(limit: {max_lines} lines / {max_kb} KB). {hint}."
+            )
+    return errors
+
+
 def main() -> int:
     checks = [
         ("Python syntax", check_python_syntax),
@@ -159,6 +187,7 @@ def main() -> int:
         ("Config includes", check_config_includes),
         ("Duplicate sections (per file)", check_duplicate_sections_in_same_file),
         ("Secret & CAN UUID scan", check_secrets),
+        ("Doc size & line budgets", check_doc_budgets),
     ]
     all_errors = []
     for name, fn in checks:

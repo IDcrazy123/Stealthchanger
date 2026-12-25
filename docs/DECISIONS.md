@@ -90,3 +90,14 @@ Bản vá thuộc repository này, không chỉnh symlink. Mỗi lần đổi AF
 ## 2026-12-24 — KI-015, lưu trạng thái trước PUT
 
 **PROPOSED, VERIFIED offline**. Một Moonraker sở hữu một file SQLite riêng, tùy chọn, gắn với URL Spoolman. Một worker ghi tuần tự ngoài event loop. Commit phần đang gửi trước PUT cộng dồn. Sau restart chỉ tự gửi hàng đợi chưa gửi. Phần bị gián đoạn chuyển sang đối soát vì server có thể đã ghi. Chấp nhận cần kiểm tra thủ công nếu dừng ngay trước PUT. Không suy diễn lượng tiêu hao từ chênh lệch E qua restart. [Giới hạn và lab](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#phục-hồi-ki-015).
+
+---
+
+### `ADR-008` — Kiến trúc Lưu trữ Tài liệu 3 Tầng & Khóa Ngân sách Tự động (`validate_repo.py`)
+- **Date:** `2026-12-25`
+- **Context:** Các file `.md` được nạp đầu mỗi phiên (`PROJECT_STATE.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`) phình nhanh (lên ~28 KB chỉ sau 4 ngày) do thói quen append liên tục, gây tốn context window và làm chậm AI Agent dài hạn.
+- **Selected Solution:**
+  1. Tách tài liệu thành 3 tầng: **Hot** (giới hạn cứng), **Warm** (cập nhật tại chỗ), và **Cold Archive** (`docs/archive/` xoay vòng theo tháng / trạng thái đóng).
+  2. Bổ sung kiểm tra `check_doc_budgets()` vào `tests/validate_repo.py` (chạy cả local và GitHub Actions CI) với ngưỡng cứng: `AGENTS.md` ≤ 180 dòng / 20 KB, `PROJECT_STATE.md` ≤ 120 dòng / 16 KB, `KNOWN_ISSUES.md` ≤ 120 dòng / 16 KB, `CHANGELOG.md` ≤ 160 dòng / 20 KB.
+- **Reason:** Bảo toàn 100% lịch sử kỹ thuật trong Git/`docs/archive/` mà vẫn giữ ngữ cảnh khởi động của mọi AI Agent cố định, nhẹ và ổn định sau hàng trăm phiên làm việc.
+- **Status:** `ACCEPTED (VERIFIED)`

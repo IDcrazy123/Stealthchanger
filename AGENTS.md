@@ -129,9 +129,14 @@ Xem danh sách đầy đủ tại [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md)
 - `KI-009` (P1): Bản sửa `_RESUME_FINALIZE` đã nạp lên Pi (`749c1f1`) và PASS unittest, nhưng **chưa nghiệm thu `PAUSE`/`RESUME` trên máy thật**.
 - `KI-007` (P2 - BLOCKED phần cứng): Phần mềm AFC + Mode A/B + dual-sensor đã hoàn tất, chờ lắp đủ 5 ống PTFE để đo `dist_hub`/`tool_stn` và nghiệm thu toàn tuyến Mode B + Spoolman.
 
-## 12. Hướng dẫn bàn giao phiên cho AI Agent (Session Handoff)
+## 12. Hướng dẫn bàn giao phiên & Kỷ luật Tài liệu 3 Tầng (Session Handoff)
+
+Để tránh các file `.md` phình to vô hạn theo thời gian (`ADR-008`), hệ thống áp dụng **kỷ luật 3 tầng** có kiểm soát tự động bằng `tests/validate_repo.py`:
+- **Tầng Nóng (Hot — đọc đầu mỗi phiên, giới hạn cứng):** `AGENTS.md` (≤ 180 dòng / 20 KB), `docs/PROJECT_STATE.md` (≤ 120 dòng / 16 KB, chỉ giữ ảnh chụp hiện tại + tối đa 5–7 mốc gần nhất), `docs/KNOWN_ISSUES.md` (≤ 120 dòng / 16 KB, chỉ lỗi đang mở), `CHANGELOG.md` (≤ 160 dòng / 20 KB).
+- **Tầng Ấm (Warm — đọc theo miền):** `docs/ARCHITECTURE.md`, `HARDWARE.md`, `TOOLCHANGER.md`, `MACROS.md`, `CALIBRATION.md`, `DEPLOYMENT.md`, `TROUBLESHOOTING.md`, `DECISIONS.md` — **cập nhật tại chỗ (in-place)**, không append lịch sử dài.
+- **Tầng Lạnh (Cold Archive — `docs/archive/`):** Khi tệp nóng gần chạm ngưỡng, xoay vòng lịch sử cũ sang `docs/archive/SESSION_LOG-YYYY-MM.md`, `docs/archive/RESOLVED_ISSUES.md`, `docs/archive/CHANGELOG-YYYY-MM.md`.
 
 Khi kết thúc bất kỳ phiên làm việc nào có thay đổi, AI Agent **bắt buộc**:
-1. Cập nhật [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) (Last Updated, Completed/In Progress/Pending, Known Issues, Deployment Status, Verification Status).
-2. Ghi nhận quyết định kiến trúc mới (nếu có) vào [`docs/DECISIONS.md`](docs/DECISIONS.md) và lỗi mới vào [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md).
+1. Cập nhật gọn [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) (xoay vòng mốc cũ sang `docs/archive/` nếu cần) và `CHANGELOG.md`.
+2. Ghi nhận quyết định kiến trúc mới vào [`docs/DECISIONS.md`](docs/DECISIONS.md), lỗi mới vào [`docs/KNOWN_ISSUES.md`](docs/KNOWN_ISSUES.md) (chuyển lỗi đã đóng sang `docs/archive/RESOLVED_ISSUES.md`).
 3. Trong báo cáo cuối phiên, nêu rõ: **đã làm gì, tại sao, file nào đổi, commit nào, kiểm tra gì & kết quả, chưa kiểm tra gì, rủi ro còn lại, bước tiếp theo và trạng thái deployment**.
