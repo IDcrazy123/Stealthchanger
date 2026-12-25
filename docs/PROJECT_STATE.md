@@ -2,7 +2,7 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-25 20:07 +07:00
+- **Last Updated:** 2026-12-25 22:08 +07:00
 - **Current Stable Version:** `main` tại `45201e5` (đã đồng bộ local, `origin/main` và `voron-local` — Mode A active, đã đóng 9/9 `MC-01`–`MC-09` + `OBS-01`/`OBS-02`).
 - **Current Git Branch / Commit:** `main` (`45201e5` + commit cập nhật tài liệu triển khai). Checkout Pi đồng bộ `origin/main`.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
@@ -115,6 +115,10 @@
   - Sửa cắt chuỗi `M117 Stopped; inspect tool` → `M117 Stopped - inspect tool` trong `_PRINT_END_FINALIZE` (`print-macros.cfg`).
   - Bổ sung & cập nhật test khóa hồi quy tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS).
 - [x] **Merge `main` & Triển khai Mode A (`45201e5`) lên `voron-local` (`2026-12-25 20:07 +07`):** Xác nhận GitHub Actions CI run `51789559079` PASS (`completed / success`), pull `~/Stealthchanger` về `45201e5`, chạy `VORON_DEPLOY_DRY_RUN=1` PASS (đúng 3 file `.cfg` đổi, render đủ 9 MCU, giữ nguyên `SAVE_CONFIG`), triển khai qua `install.sh` (backup `/home/voron/printer_data/config_backups/config-install-20261225-200650-XNfsRQ`), restart Klipper (`POST /printer/restart` → `ok`). Xác minh runtime: `state: ready`, `0 warnings`, `print_stats: standby`, `AFC_LOADED: False`, `OBS01_LOADED: True`, `MC08_NO_SYNC: True`, `MC09_LOADED: True`.
+- [x] **Đo lặp 3 lần độ lệch Z sơ bộ giữa `T0`–`T4` qua console Moonraker (`2026-12-25 20:39–20:54 +07`, Đợt 1):** `T1 = -0.2817`, `T2 = -0.1559`, `T3 = -0.2849`, `T4 = -0.0606` (spread `0.0068–0.0330 mm`).
+- [x] **Đo lặp 5 lần độ lệch Z sơ bộ giữa `T0`–`T4` qua console Moonraker (`2026-12-25 21:07–21:29 +07`, Đợt 2, QGL only):** `T1 = -0.3724` (`0.0299`), `T2 = -0.2406` (`0.0247`), `T3 = -0.3616` (`0.0275`), `T4 = -0.1302` (`0.0291`).
+- [x] **Đo lặp 5 lần độ lệch Z sơ bộ có `CARTOGRAPHER_TOUCH_HOME` trước mỗi lần (`2026-12-25 21:38–22:00 +07`, Đợt 3, giả lập quy trình in thực tế):** QGL (`0.0016–0.0072 mm`, 4/5 vòng 0 retry) + `M104 T0 S145` + `CARTOGRAPHER_TOUCH_HOME` (`+0.086 / +0.090 / +0.089 / +0.081 / +0.091 mm`, TB `+0.0874 mm`, spread `0.010 mm`) + `CALIBRATE_ALL_Z_OFFSETS`. Kết quả TB 5 lần (spread): `T1 = -0.3586` (`0.0166 mm`), `T2 = -0.2230` (`0.0291 mm`), `T3 = -0.3467` (`0.0158 mm`), `T4 = -0.1085` (`0.0198 mm`).
+- [x] **Cập nhật `gcode_z_offset` theo Trung bình Đợt 3 vào `SAVE_CONFIG` trên `voron-local` (`2026-12-25 22:07 +07`, theo phê duyệt):** Backup `printer.cfg` tại `/home/voron/printer_data/config_backups/printer.cfg.pre-zoffset-20261225-2207`, cập nhật 4 dòng `gcode_z_offset` (`T1=-0.3586`, `T2=-0.2230`, `T3=-0.3467`, `T4=-0.1085`), restart Klipper (`ok`) và cập nhật bảng tham chiếu `docs/TOOLCHANGER.md` lên GitHub (`SAVE_CONFIG` vẫn giữ cục bộ trên máy in theo quy tắc an toàn).
 
 ## In Progress
 

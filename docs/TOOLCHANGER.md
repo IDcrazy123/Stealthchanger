@@ -4,15 +4,15 @@ Tài liệu phân tích chi tiết cơ chế StealthChanger đang chạy trên *
 
 ## 1. Bảng ánh xạ Toolhead, Dock và Offset sản xuất
 
-> **Cảnh báo:** Tọa độ dock nằm trong `toolchanger/tools/T*.cfg`. Offset sản xuất nằm trong khối `SAVE_CONFIG` của `printer.cfg` trên máy in (cập nhật lần cuối trước `2026-12-22`). **Không tự ý sửa đổi bất kỳ tọa độ hay offset nào.**
+> **Cảnh báo:** Tọa độ dock nằm trong `toolchanger/tools/T*.cfg`. Offset sản xuất nằm trong khối `SAVE_CONFIG` của `printer.cfg` trên máy in (cập nhật Z offset theo trung bình Đợt 3 PF2+Touch ngày `2026-12-25`). **Không tự ý sửa đổi bất kỳ tọa độ hay offset nào.**
 
 | Tool | Extruder | Dock `park_x` | Dock `park_y` | Dock `park_z` | `gcode_x_offset` | `gcode_y_offset` | `gcode_z_offset` | Standby Temp | Trạng thái |
 |---|---|---|---|---|---|---|---|---|---|
-| `T0` | `extruder` | `30.70` | `0` | `333` | `0.000` (ref) | `0.000` (ref) | `0.000` (ref) | `150 °C` | `VERIFIED` |
-| `T1` | `extruder1` | `102` | `0` | `330` | `-0.149` | `+0.199` | `-0.33175` | `150 °C` | `VERIFIED` (xác nhận chính xác 2026-12-22) |
-| `T2` | `extruder2` | `175` | `0` | `331` | `+1.075` | `-0.110` | `-0.2232` | `150 °C` | `VERIFIED` |
-| `T3` | `extruder3` | `247` | `0.5` | `331` | `+0.063` | `+0.719` | `-0.30455` | `150 °C` | `VERIFIED` |
-| `T4` | `extruder4` | `319.5` | `0.5` | `332` | `-0.137` | `+0.633` | `-0.1580` | `150 °C` | `VERIFIED` |
+| `T0` | `extruder` | `30.70` | `0` | `333` | `0.000` (ref) | `0.000` (ref) | `0.0000` (ref) | `150 °C` | `VERIFIED` |
+| `T1` | `extruder1` | `102` | `0` | `330` | `-0.149` | `+0.199` | `-0.3586` | `150 °C` | `VERIFIED` (2026-12-25) |
+| `T2` | `extruder2` | `175` | `0` | `331` | `+1.075` | `-0.110` | `-0.2230` | `150 °C` | `VERIFIED` (2026-12-25) |
+| `T3` | `extruder3` | `247` | `0.5` | `331` | `+0.063` | `+0.719` | `-0.3467` | `150 °C` | `VERIFIED` (2026-12-25) |
+| `T4` | `extruder4` | `319.5` | `0.5` | `332` | `-0.137` | `+0.633` | `-0.1085` | `150 °C` | `VERIFIED` (2026-12-25) |
 
 ## 2. Tham số chuyển động & Đường chạy Dock (`toolchanger-config.cfg`)
 

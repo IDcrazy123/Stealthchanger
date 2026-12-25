@@ -27,7 +27,7 @@ Tài liệu mô tả quyền sở hữu và quy trình hiệu chuẩn thực t�
 ## 3. Công tắc PF2 tháo rời & Axiscope
 
 - **Vị trí:** `X81.0, Y-7.0`, `zswitch_z_pos=3.0`, `lift_z=1.0` (bắt đầu probe ở `Z4.0`), `samples=5`, transit an toàn `Z15.0`.
-- **Quy tắc an toàn:** **Bắt buộc tháo giá đỡ công tắc PF2 trước khi `G28`, `QGL`, bed mesh hoặc in.**
+- **Quy tắc an toàn:** Người vận hành đã xác nhận (`2026-12-25`) hành trình `G28` và `QGL` thông thường **không va chạm** công tắc PF2 tại `X81.0, Y-7.0` (có thể giữ nguyên giá đỡ PF2 trong phiên đo Z kết hợp `G28`/`QGL`); vẫn cần tháo giá đỡ PF2 trước khi in hoặc thao tác vùng mép trước `Y < 0`.
 - **Lệnh sử dụng:**
   - `CALIBRATION_STATUS`: Xem tóm tắt cấu hình hiệu chuẩn.
   - `CHECK_OFFSETS`: In bảng XYZ offset hiện tại của mọi tool.

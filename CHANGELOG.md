@@ -4,6 +4,34 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-25 — Đo lặp 5 lần độ lệch Z sơ bộ có `CARTOGRAPHER_TOUCH_HOME` (Đợt 3) & so sánh 13 lần đo
+
+- Chạy 5 vòng `QUAD_GANTRY_LEVEL` → `M104 T0 S145` → `CARTOGRAPHER_TOUCH_HOME` → `G0 Z15` → `CALIBRATE_ALL_Z_OFFSETS` (Touch Z adjust `+0.086/+0.090/+0.089/+0.081/+0.091 mm`, spread `0.010 mm`):
+  - `T1`: `-0.3513 / -0.3574 / -0.3536 / -0.3630 / -0.3679` (TB `-0.3586`, spread `0.0166 mm`, Δ vs `SAVE_CONFIG` `-0.0269 mm`)
+  - `T2`: `-0.2165 / -0.2298 / -0.2040 / -0.2314 / -0.2331` (TB `-0.2230`, spread `0.0291 mm`, Δ vs `SAVE_CONFIG` `+0.0002 mm`)
+  - `T3`: `-0.3361 / -0.3450 / -0.3500 / -0.3506 / -0.3519` (TB `-0.3467`, spread `0.0158 mm`, Δ vs `SAVE_CONFIG` `-0.0422 mm`)
+  - `T4`: `-0.1173 / -0.1018 / -0.1152 / -0.1106 / -0.0975` (TB `-0.1085`, spread `0.0198 mm`, Δ vs `SAVE_CONFIG` `+0.0495 mm`)
+- So với 8 lần đo trước (không Touch Home), thêm `CARTOGRAPHER_TOUCH_HOME` giảm spread gần 2 lần trên `T1`/`T3`/`T4` xuống `0.016–0.020 mm` và triệt tiêu cú nhảy đồng pha trên `T0`.
+- Theo phê duyệt của người vận hành, đã backup `/home/voron/printer_data/config/printer.cfg` (`printer.cfg.pre-zoffset-20261225-2207`), cập nhật 4 giá trị `gcode_z_offset` trung bình Đợt 3 (`T1=-0.3586`, `T2=-0.2230`, `T3=-0.3467`, `T4=-0.1085`) vào `SAVE_CONFIG` trên `voron-local`, restart Klipper và cập nhật bảng tham chiếu tại `docs/TOOLCHANGER.md`.
+
+### 2026-12-25 — Đo lặp 5 lần độ lệch Z sơ bộ `T0`–`T4` (Đợt 2, PF2 + QGL trước mỗi lần)
+
+- Chạy 5 vòng `QUAD_GANTRY_LEVEL` → `CALIBRATE_ALL_Z_OFFSETS` (lần 1 có `G28`; QGL hội tụ `0.002058 / 0.005325 / 0.007268 / 0.002597 / 0.004743 mm`):
+  - `T1`: `-0.3661 / -0.3633 / -0.3691 / -0.3932 / -0.3705` (TB `-0.3724`, spread `0.0299 mm`, Δ vs `SAVE_CONFIG` `-0.0407 mm`)
+  - `T2`: `-0.2501 / -0.2313 / -0.2375 / -0.2544 / -0.2297` (TB `-0.2406`, spread `0.0247 mm`, Δ vs `SAVE_CONFIG` `-0.0174 mm`)
+  - `T3`: `-0.3661 / -0.3521 / -0.3587 / -0.3792 / -0.3517` (TB `-0.3616`, spread `0.0275 mm`, Δ vs `SAVE_CONFIG` `-0.0570 mm`)
+  - `T4`: `-0.1433 / -0.1177 / -0.1235 / -0.1468 / -0.1197` (TB `-0.1302`, spread `0.0291 mm`, Δ vs `SAVE_CONFIG` `+0.0278 mm`)
+- Phát hiện độ dịch chuyển đồng pha (common-mode shift) tập trung ở mốc `T0` (`~0.085 mm` giữa Đợt 1 và Đợt 2, `~0.022 mm` ở riêng Lần 4/5) trong khi chênh lệch tương đối giữa `T1`–`T4` với nhau rất ổn định (`T2−T1` chỉ lệch `0.006 mm` giữa 2 đợt). Chưa sửa `SAVE_CONFIG`.
+
+### 2026-12-25 — Đo lặp 3 lần độ lệch Z sơ bộ `T0`–`T4` (PF2 + QGL trước mỗi lần, không sửa `SAVE_CONFIG`)
+
+- Thực hiện 3 vòng đo tiêu chuẩn qua console Moonraker (`G28` + `QUAD_GANTRY_LEVEL` + `CALIBRATE_ALL_Z_OFFSETS`, không dùng Python):
+  - `T1`: `-0.2722 / -0.2856 / -0.2872` (TB `-0.2817`, spread `0.0150 mm`, Δ vs `SAVE_CONFIG` `+0.0501 mm`)
+  - `T2`: `-0.1698 / -0.1532 / -0.1448` (TB `-0.1559`, spread `0.0250 mm`, Δ vs `SAVE_CONFIG` `+0.0673 mm`)
+  - `T3`: `-0.2870 / -0.2804 / -0.2872` (TB `-0.2849`, spread `0.0068 mm`, Δ vs `SAVE_CONFIG` `+0.0197 mm`)
+  - `T4`: `-0.0806 / -0.0476 / -0.0536` (TB `-0.0606`, spread `0.0330 mm`, Δ vs `SAVE_CONFIG` `+0.0974 mm`)
+- Độ lặp lại ổn định giữa R2–R3 đạt `0.0016–0.0084 mm` trên cả 4 đầu. Chưa ghi `SAVE_CONFIG`; chờ first-layer test kiểm chứng.
+
 ### 2026-12-25 — Tối ưu ổn định hậu giám sát 2 bản in thật (`OBS-01`, `OBS-02`, `MC-08`, `MC-09`) (`fix/live-print-stability`)
 
 - **OBS-01 (`config/toolchanger/toolchanger-config.cfg`):** `SET_TEMPERATURE_WITH_DEADBAND` vẫn luôn cập nhật `SET_HEATER_TEMPERATURE`, nhưng bỏ qua `TEMPERATURE_WAIT` lặp khi nhiệt độ hiện tại đã nằm trong `[wait_min, wait_max]` (giảm đứng chờ/ooze trên wipe tower khi OrcaSlicer hoặc `_PRIME_LINES_TOOL` gọi `M109` ngay sau `T<n>`).
