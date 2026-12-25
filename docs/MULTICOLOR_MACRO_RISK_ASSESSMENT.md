@@ -1,8 +1,9 @@
 # Báo cáo Giả lập In Nhiều Màu & Đánh giá Rủi ro Macro Người Dùng (`docs/MULTICOLOR_MACRO_RISK_ASSESSMENT.md`)
 
-> **Ngày thực hiện:** 2026-12-25 (`VERIFIED` trên commit `be9bb5b`, không sửa `.cfg` và không tác động production `voron-local`).
+> **Ngày thực hiện:** 2026-12-25 (`VERIFIED` phát hiện ban đầu trên `be9bb5b` / commit `91b2e7d`; đã sửa `MC-01`–`MC-07` và khóa hồi quy trên nhánh `fix/multicolor-macro-risks`, chưa push/deploy production `voron-local`).
 > **Phạm vi:** Toàn bộ macro do người dùng tự viết trong `config/` (18 file Mode A + 2 file Mode B). **Loại trừ hoàn toàn** macro từ các nguồn clone (`mainsail.cfg`, `toolchanger/readonly-configs/*`, mã nguồn upstream `AFC-Klipper-Add-On`).
 > **Bộ giả lập kiểm chứng:** [`tests/test_multicolor_simulation.py`](../tests/test_multicolor_simulation.py) (`13/13 PASS`, chạy trên template Jinja2 thật của Klipper `{}`/`{% %}`).
+> **Trạng thái khắc phục (`fix/multicolor-macro-risks`):** `MC-01`, `MC-02`, `MC-03` (P1) và `MC-04`, `MC-05`, `MC-06`, `MC-07` (P2) đã sửa & khóa hồi quy (`73/73 PASS`). `MC-08` và `MC-09` (P3) giữ mở theo dõi.
 
 ---
 

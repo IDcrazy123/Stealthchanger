@@ -100,12 +100,16 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         }
         p["toolhead"]["axis_minimum"] = {"x": 0.0, "y": 0.0, "z": 0.0}
         p["filament_switch_sensor filament_sensor_T2"] = {"enabled": True, "filament_detected": False}
+        out_empty = prime_tool.render(
+            printer=p,
+            params={"T": 2, "TEMP": 220, "SLOT": 1, "COUNT": 2, "FINAL": 1},
+            action_raise_error=reject,
+        )
+        self.assertIn("M104 T2 S0", out_empty)
+        self.assertIn("_PRIME_LINES_ABORT T=2", out_empty)
+        abort_macro = load_macro("Printer-Setup/prime-lines.cfg", "_PRIME_LINES_ABORT")
         with self.assertRaises(ValueError) as ctx:
-            prime_tool.render(
-                printer=p,
-                params={"T": 2, "TEMP": 220, "SLOT": 1, "COUNT": 2, "FINAL": 1},
-                action_raise_error=reject,
-            )
+            abort_macro.render(printer=p, params={"T": 2}, action_raise_error=reject)
         self.assertIn("T2 filament sensor reports empty", str(ctx.exception))
 
     # --- MA-17: BED_FAN_OFF / ON warnings during dryer or active print ---

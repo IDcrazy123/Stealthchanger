@@ -31,12 +31,16 @@ class MacroAuditRound2Tests(unittest.TestCase):
         self.assertLess(out.index("T1"), out.index("VERIFY_TOOL_DETECTED T=1"))
 
         p["filament_switch_sensor filament_sensor_T1"]["filament_detected"] = False
+        out_empty = prime_tool.render(
+            printer=p,
+            params={"T": 1, "TEMP": 220, "SLOT": 0, "COUNT": 1, "FINAL": 1},
+            action_raise_error=reject,
+        )
+        self.assertIn("M104 T1 S0", out_empty)
+        self.assertIn("_PRIME_LINES_ABORT T=1", out_empty)
+        abort_macro = load_macro("Printer-Setup/prime-lines.cfg", "_PRIME_LINES_ABORT")
         with self.assertRaises(ValueError):
-            prime_tool.render(
-                printer=p,
-                params={"T": 1, "TEMP": 220, "SLOT": 0, "COUNT": 1, "FINAL": 1},
-                action_raise_error=reject,
-            )
+            abort_macro.render(printer=p, params={"T": 1}, action_raise_error=reject)
 
     # --- MA-32 & MA-11: _TOOL_CRASH_SAFE_PAUSE turns off all tool hotends, keeps bed, sets idle_state=True ---
     def test_ma32_ma11_tool_crash_safe_pause_shuts_off_hotends_and_guards_starting(self):

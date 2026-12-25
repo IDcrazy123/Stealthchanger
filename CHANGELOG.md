@@ -4,6 +4,17 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-25 — Sửa rủi ro in nhiều màu P1 (`MC-01`–`MC-03`) & P2 (`MC-04`–`MC-07`) (`fix/multicolor-macro-risks`)
+
+- **MC-01 (`config/toolchanger/toolchanger-config.cfg`):** `after_change_gcode` kiểm tra cảm biến sợi (Mode A & Mode B) của đầu vừa mount khi `_PRINT_STATE == "printing"` và gọi `_FILAMENT_RUNOUT_PAUSE` ngay nếu cảm biến trống, chặn in không khí âm thầm sau cửa sổ debounce đổi đầu hoặc đứt sợi trên dock.
+- **MC-02 (`config/toolchanger/toolchanger-config.cfg`, `config/Printer-Setup/tool-crash.cfg`, `config/Printer-Setup/print-macros.cfg`):** `error_gcode` truyền `FROM_TOOLCHANGE=1` vào `_TOOL_CRASH_SAFE_PAUSE`; khi lỗi xảy ra trong lúc đổi đầu (`FROM_TOOLCHANGE=1` hoặc `status == "changing"`), `_PRINT_PAUSED UNKNOWN_TOOL=1` đặt `paused_tool = -1` để chặn `RESUME` từ tọa độ dock và yêu cầu `CANCEL_PRINT`.
+- **MC-03 (`config/toolchanger/toolchanger-config.cfg`):** `SET_TEMPERATURE_WITH_DEADBAND` kẹp ngưỡng dưới `wait_min >= min_extrude_temp` khi mục tiêu `>= min_extrude_temp`, ngăn lỗi `Extrude below minimum temp` ở ngưỡng `170–171 °C`.
+- **MC-04 (`config/Printer-Setup/print-macros.cfg`):** `_RESUME_AFTER_TOOL_CHECK` tự động khôi phục `last_extruder_temp` nếu nhiệt/mục tiêu hiện tại tụt > 5 °C dưới nhiệt đã lưu trong `PAUSE` không qua `idle_timeout`.
+- **MC-05 (`config/Printer-Setup/print-macros.cfg`):** `_PRINT_STATE` lưu danh sách `used_tools`; khi resume sau `idle_timeout` hoặc `tool_crash`, `_RESUME_AFTER_TOOL_CHECK` tự bật lại `M104` standby (`150 °C`) cho các đầu đậu tham gia bản in.
+- **MC-06 (`config/Printer-Setup/prime-lines.cfg`):** `_PRIME_LINES_TOOL` tắt toàn bộ tool hotend (`M104 T* S0`) và trả `_PRINT_STATE='idle'` trước khi gọi `_PRIME_LINES_ABORT` khi phát hiện cảm biến sợi trống.
+- **MC-07 (`config/Printer-Setup/print-macros.cfg`, `config/Printer-Setup/tool-crash.cfg`):** `PAUSE` / `_TOOL_CRASH_SAFE_PAUSE` cảnh báo rõ khi target chụp < `min_extrude_temp`; `_RESUME_AFTER_TOOL_CHECK` từ chối sớm mà không chạy `M109` vô ích.
+- Cập nhật assertion khóa hồi quy tại `tests/test_multicolor_simulation.py`, `tests/test_macro_audit_round2.py` và `tests/test_macro_audit_batch2_3.py` (`validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS). Chưa push và chưa deploy lên `voron-local`.
+
 ### 2026-12-25 — Giả lập trạng thái in nhiều màu & Đánh giá rủi ro macro người dùng (chỉ kiểm thử/tài liệu)
 
 - Bổ sung bộ giả lập trạng thái in 5 màu (stateful Klipper/KTC-Easy Jinja2) tại `tests/test_multicolor_simulation.py` (`13/13 PASS`), chỉ nạp các file `.cfg` do người dùng viết (loại trừ hoàn toàn macro từ các nguồn clone upstream).

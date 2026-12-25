@@ -769,64 +769,64 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
             self.assertEqual(sim.printer[f"fan_generic T{tn}_part_fan"]["speed"], 0.0)
         self.assertEqual(sim.delayed_timers.get("BED_FAN_OFF_DELAY"), 180.0)
 
-    def test_mc01_risk_silent_air_printing_on_toolchange_runout_race_and_parked_empty(self) -> None:
-        """MC-01 (P1): Runout during toolchange debounce window OR parked empty tool causes silent air-printing."""
+    def test_mc01_fix_after_change_pauses_on_empty_filament_sensor(self) -> None:
+        """MC-01 (P1 FIXED): Mounting a tool with empty filament sensor during printing pauses immediately."""
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1, 2))
 
-        # Case A: T1 runs out, schedules 0.5s debounce, but slicer switches to T2 before 0.5s elapses
+        # Case A: T1 runs out, debounce races with toolchange to T2
         sim.trigger_runout_edge(1)
         sim.run_line("M104 T2 S250")
         sim.run_line("T2")
         sim.run_line("M109 T2 S250")
         sim.trigger_delayed_gcode("_FILTER_RUNOUT_T1")
-        # Runout was dropped because active tool is now T2
         self.assertFalse(sim.printer.pause_resume.is_paused)
 
-        # Case B: Later, slicer switches back to T1 (sensor is ALREADY empty, no new edge!)
-        # after_change_gcode does NOT check filament_sensor_T1 -> T1 extrudes air silently!
+        # Case B: Switching back to T1 now detects empty sensor in after_change_gcode and pauses!
         sim.run_line("M104 T1 S250")
         sim.run_line("T1")
-        sim.run_line("M109 T1 S250")
-        self.assertFalse(sim.printer.pause_resume.is_paused)
-        sim.run_line("G1 X150 Y150 E5.0 F3000")
-        self.assertIn((1, 5.0), sim.extrude_while_empty_events)
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], 1)
+        self.assertEqual(sim.extrude_while_empty_events, [])
 
-    def test_mc02_risk_mid_toolchange_pickup_error_saves_dock_position(self) -> None:
-        """MC-02 (P1): Pickup failure inside dock invokes error_gcode -> PAUSE_BASE saves dock coords (Y=0, Z=331)."""
+    def test_mc02_fix_mid_toolchange_pickup_error_blocks_resume_from_dock(self) -> None:
+        """MC-02 (P1 FIXED): Pickup failure inside dock sets paused_tool=-1 and blocks RESUME."""
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(1, 2))
         sim.run_line("G1 X150 Y150 Z12.4 E1.0 F3000")
 
-        # Simulate pickup failure on T2 inside dock
+        # Simulate pickup failure on T2 inside dock (Y=0, Z=331)
         sim.run_line("M104 T2 S250")
         sim.fail_next_verify_tool = 2
         sim.run_line("T2")
 
         self.assertTrue(sim.printer.pause_resume.is_paused)
         self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
-        # PAUSE_BASE saved the DOCK coordinates (Y=0.0, Z=331.0), NOT the part coordinates (Y=150, Z=12.4)!
-        self.assertIsNotNone(sim.saved_pause_pos)
-        self.assertEqual(sim.saved_pause_pos["y"], 0.0)
-        self.assertEqual(sim.saved_pause_pos["z"], 331.0)
-        # And paused_tool was recorded as 2 (valid tool), so RESUME after reseating T2 would move to dock Y=0!
-        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], 2)
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], -1)
+        # Even if operator reseats T2, CONFIRM_TOOL_RECOVERY and RESUME must refuse and advise CANCEL_PRINT
+        sim.printer.toolchanger.status = "ready"
+        sim.printer.toolchanger.detected_tool_number = 2
+        sim.responses.clear()
+        sim.run_line("CONFIRM_TOOL_RECOVERY")
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        sim.run_line("RESUME")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertTrue(any("CANCEL_PRINT" in msg for _, msg in sim.responses))
 
-    def test_mc03_risk_m109_deadband_cold_extrusion_near_min_temp(self) -> None:
-        """MC-03 (P1): M109 deadband (+/-2C) at 170C exits at 168C -> cold extrude CommandError / RESUME refusal."""
+    def test_mc03_fix_m109_deadband_clamps_wait_min_to_min_extrude_temp(self) -> None:
+        """MC-03 (P1 FIXED): M109 at 170C clamps MINIMUM to min_extrude_temp (170C) -> no cold extrude abort."""
         sim = MultiColorSim(mode="A")
         sim.heat_to_deadband_min = True
         sim.printer.print_stats.state = "printing"
-        # Start print with 170C (legal >= min_extrude_temp=170) -> M109 exits at 168C -> _PRIME_LINES_TOOL aborts!
-        with self.assertRaises(KlipperCommandError) as ctx:
-            sim.run_line("PRINT_START TOOL=0 TOOL_TEMP=170 BED_TEMP=60 MATERIAL=PLA SOAK=0 T0_TEMP=170")
-        self.assertIn("Extrude below minimum temp", str(ctx.exception))
-        # Side effect: KTC uninitialized and _PRINT_STATE stuck in 'starting'!
-        self.assertEqual(sim.printer.toolchanger.status, "uninitialized")
-        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "starting")
+        sim.run_line("PRINT_START TOOL=0 TOOL_TEMP=170 BED_TEMP=60 MATERIAL=PLA SOAK=0 T0_TEMP=170")
+        self.assertEqual(sim.printer.toolchanger.status, "ready")
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "printing")
+        self.assertGreaterEqual(sim.printer.extruder.temperature, 170.0)
+        self.assertTrue(sim.printer.extruder.can_extrude)
 
-    def test_mc04_risk_resume_without_idle_state_prints_abs_cold_above_170c(self) -> None:
-        """MC-04 (P2): Manual temp drop to 185C during PAUSE (no idle_timeout) -> RESUME prints ABS at 185C."""
+    def test_mc04_fix_resume_restores_temp_when_dropped_during_non_idle_pause(self) -> None:
+        """MC-04 (P2 FIXED): Manual temp drop to 185C during PAUSE -> RESUME restores saved 250C."""
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
         sim.run_line("PAUSE")
@@ -837,15 +837,15 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim._set_extruder_temp("extruder2", 185.0, reach_now=True)
         sim.run_line("RESUME")
 
-        # RESUME succeeded without restoring 250C!
+        # RESUME automatically restored 250C before resuming!
         self.assertFalse(sim.printer.pause_resume.is_paused)
-        self.assertEqual(sim.printer.extruder2.target, 185.0)
-        self.assertEqual(sim.printer.extruder2.temperature, 185.0)
+        self.assertEqual(sim.printer.extruder2.target, 250.0)
+        self.assertEqual(sim.printer.extruder2.temperature, 250.0)
 
-    def test_mc05_risk_idle_timeout_or_crash_drops_parked_standby_temps_permanently(self) -> None:
-        """MC-05 (P2): PAUSE -> idle_timeout -> RESUME restores ONLY active tool; parked tools stay at 0C."""
+    def test_mc05_fix_resume_after_idle_timeout_rewarms_parked_used_tools_to_standby(self) -> None:
+        """MC-05 (P2 FIXED): PAUSE -> idle_timeout -> RESUME restores active tool to 250C and parked used tools to 150C."""
         sim = MultiColorSim(mode="A")
-        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2, 3, 4))
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2, 4))
         sim.run_line("PAUSE")
         sim.trigger_idle_timeout()
 
@@ -856,18 +856,14 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim.run_line("RESUME")
         self.assertFalse(sim.printer.pause_resume.is_paused)
         self.assertEqual(sim.printer.extruder2.target, 250.0)
-        # All 4 parked tools remain at 0C instead of standby 150C
-        for ext in ("extruder", "extruder1", "extruder3", "extruder4"):
-            self.assertEqual(sim.printer[ext]["target"], 0.0)
+        # Used parked tools (T0, T4) re-warmed to standby 150C; unused tools (T1, T3) stay at 0C!
+        self.assertEqual(sim.printer.extruder.target, 150.0)
+        self.assertEqual(sim.printer.extruder4.target, 150.0)
+        self.assertEqual(sim.printer.extruder1.target, 0.0)
+        self.assertEqual(sim.printer.extruder3.target, 0.0)
 
-    def test_mc06_risk_mid_prime_lines_abort_leaves_hotends_heated_and_starting_stuck(self) -> None:
-        """MC-06 (P2): Filament empty on T1 mid-PRIME_LINES leaves T1 at 250C, bed at 100C, _PRINT_STATE='starting'."""
-        sim = MultiColorSim(mode="A")
-        sim.printer.print_stats.state = "printing"
-        # Pass PRINT_START initial sensor check, then simulate T1 sensor going empty during T0's prime
-        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2))
-
-        # Re-run a direct PRIME_LINES where T1 goes empty before its slot (simulated via _PRIME_LINES_TOOL)
+    def test_mc06_fix_mid_prime_lines_abort_shuts_off_hotends_and_resets_starting(self) -> None:
+        """MC-06 (P2 FIXED): Filament empty on T1 mid-PRIME_LINES shuts off all tool hotends and resets _PRINT_STATE."""
         sim2 = MultiColorSim(mode="A")
         sim2.printer.print_stats.state = "printing"
         sim2.printer["gcode_macro _PRINT_STATE"]["state"] = "starting"
@@ -876,29 +872,31 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim2.set_filament(1, False)
         with self.assertRaises(KlipperCommandError):
             sim2.run_line("PRIME_LINES INITIAL_TOOL=2 T0_TEMP=250 T1_TEMP=250 T2_TEMP=250")
-        # T0 finished priming and pre-heated T1 to 250C before T1 aborted!
-        self.assertEqual(sim2.printer.extruder1.target, 250.0)
-        self.assertEqual(sim2.printer.extruder.target, 150.0)
-        self.assertEqual(sim2.printer.heater_bed.target, 100.0)
-        self.assertEqual(sim2.printer["gcode_macro _PRINT_STATE"]["state"], "starting")
-        self.assertEqual(sim2.printer.toolchanger.status, "uninitialized")
+        # All tool hotends were turned off and _PRINT_STATE was reset to idle before aborting!
+        for ext in ("extruder", "extruder1", "extruder2", "extruder3", "extruder4"):
+            self.assertEqual(sim2.printer[ext]["target"], 0.0)
+        self.assertEqual(sim2.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
 
-    def test_mc07_risk_pause_during_standby_temp_captures_150c(self) -> None:
-        """MC-07 (P2): PAUSE while active tool target is temporarily 150C (standby) -> RESUME refused after timeout."""
+    def test_mc07_fix_pause_warns_on_standby_target_and_resume_refuses_early(self) -> None:
+        """MC-07 (P2 FIXED): PAUSE warns when target < min_extrude_temp; RESUME refuses early without waiting on M109."""
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
-        # Simulate tool target temporarily at standby 150C when PAUSE is triggered
         sim._set_extruder_temp("extruder2", 150.0, reach_now=True)
+        sim.responses.clear()
         sim.run_line("PAUSE")
-        self.assertEqual(sim.printer["gcode_macro RESUME"]["last_extruder_temp"]["temp"], 150.0)
+        self.assertTrue(
+            any("below min_extrude_temp" in msg for rtype, msg in sim.responses if rtype == "error")
+        )
         sim.trigger_idle_timeout()
         sim.responses.clear()
+        log_before = len(sim.log)
         sim.run_line("RESUME")
-        # M109 restores 150C (< 170C min_extrude_temp) -> _RESUME_FINALIZE refuses RESUME!
         self.assertTrue(sim.printer.pause_resume.is_paused)
         self.assertTrue(
-            any("not hot enough" in msg for rtype, msg in sim.responses if rtype == "error")
+            any("below min_extrude_temp" in msg for rtype, msg in sim.responses if rtype == "error")
         )
+        # Did NOT waste time calling M109 S150
+        self.assertFalse(any(cmd.startswith("M109") for cmd in sim.log[log_before:]))
 
     def test_mc08_cumulative_led_sync_dwell_overhead(self) -> None:
         """MC-08 (P3): Measure synchronous G4 dwell & LED command overhead across 100 multi-color swaps."""
