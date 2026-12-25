@@ -4,6 +4,14 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-25 — Tối ưu ổn định hậu giám sát 2 bản in thật (`OBS-01`, `OBS-02`, `MC-08`, `MC-09`) (`fix/live-print-stability`)
+
+- **OBS-01 (`config/toolchanger/toolchanger-config.cfg`):** `SET_TEMPERATURE_WITH_DEADBAND` vẫn luôn cập nhật `SET_HEATER_TEMPERATURE`, nhưng bỏ qua `TEMPERATURE_WAIT` lặp khi nhiệt độ hiện tại đã nằm trong `[wait_min, wait_max]` (giảm đứng chờ/ooze trên wipe tower khi OrcaSlicer hoặc `_PRIME_LINES_TOOL` gọi `M109` ngay sau `T<n>`).
+- **OBS-02 & MC-08 (`config/toolchanger/toolchanger-config.cfg`):** Dời `START_CRASH_DETECTION` và kiểm tra cảm biến sợi `MC-01` xuống cuối `after_change_gcode` sau `SET_INPUT_SHAPER` (tránh bật watchdog sớm ~4 s khi đầu in đang rời dock); bỏ `_SYNC_INACTIVE_LEDS` dư thừa khỏi `after_change_gcode` (tiết kiệm `40 ms` dwell và 12 lệnh CAN LED mỗi lần đổi màu vì `dropoff_gcode` đã chuyển đầu cũ sang `standby`).
+- **MC-09 (`config/Printer-Setup/BoxTurtle/wgb5.cfg`):** `_WGB_BTN_DISPATCH` (Mode B) bỏ qua cạnh `DOWN` khi máy đang bận/in/pause.
+- **Display fix (`config/Printer-Setup/print-macros.cfg`):** Sửa `M117 Stopped; inspect tool` → `M117 Stopped - inspect tool` trong `_PRINT_END_FINALIZE` để tránh bị bộ phân tích comment `;` của Klipper cắt chữ.
+- Bổ sung 2 test mới + cập nhật 2 test tại `tests/test_multicolor_simulation.py` (`validate_repo.py` 5/5 PASS, `unittest` 75/75 PASS). Chưa push và chưa deploy lên `voron-local`.
+
 ### 2026-12-25 — Giám sát chỉ đọc 2 bản in test 2 màu liên tiếp (`Dia_ABS_2m37s.gcode` `T1`+`T2` & `Dia_PETG_2m31s.gcode` `T3`+`T4`) trên `voron-local` (`2d6ba3f`)
 
 - Theo dõi trọn vẹn 2 bản in liên tiếp phủ đủ cả 5 đầu `T0`–`T4` sau khi triển khai `57bb876` (`MC-01`–`MC-07`):

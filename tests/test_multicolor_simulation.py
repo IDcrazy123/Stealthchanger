@@ -898,8 +898,8 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         # Did NOT waste time calling M109 S150
         self.assertFalse(any(cmd.startswith("M109") for cmd in sim.log[log_before:]))
 
-    def test_mc08_cumulative_led_sync_dwell_overhead(self) -> None:
-        """MC-08 (P3): Measure synchronous G4 dwell & LED command overhead across 100 multi-color swaps."""
+    def test_mc08_fix_zero_led_sync_dwell_overhead_on_toolchange(self) -> None:
+        """MC-08 (P3 FIXED): after_change_gcode omits redundant _SYNC_INACTIVE_LEDS -> 0 ms dwell across 100 swaps."""
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=0, temp=250, bed_temp=100, used_tools=(0, 1, 2, 3, 4))
         dwell_before = sim.dwell_ms
@@ -909,9 +909,39 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
             sim.run_line(f"T{tn}")
         dwell_added = sim.dwell_ms - dwell_before
         leds_added = sim.led_commands - leds_before
-        # 40ms per swap = 4000ms for 100 swaps; 21 SET_LED calls per swap (before+dropoff+after+4*sync)
-        self.assertEqual(dwell_added, 4000.0)
-        self.assertGreaterEqual(leds_added, 1800)
+        # 0ms dwell added (was 4000ms); 9 SET_LED commands per swap (before+dropoff+after, was 21)
+        self.assertEqual(dwell_added, 0.0)
+        self.assertEqual(leds_added, 900)
+
+    def test_obs01_m109_skips_redundant_wait_when_already_in_deadband(self) -> None:
+        """OBS-01 (FIXED): M109 updates target but skips redundant TEMPERATURE_WAIT when already in deadband."""
+        sim = MultiColorSim(mode="A")
+        sim._set_extruder_temp("extruder1", 260.0, reach_now=True)
+        sim.printer.toolchanger.tool_number = 1
+        sim.printer.toolhead.extruder = "extruder1"
+        log_before = len(sim.log)
+        sim.run_line("M109 S260 T1")
+        emitted = sim.log[log_before:]
+        self.assertTrue(any(line.startswith("SET_HEATER_TEMPERATURE HEATER=extruder1 TARGET=260") for line in emitted))
+        self.assertFalse(any(line.startswith("TEMPERATURE_WAIT") for line in emitted))
+
+        # When outside deadband (e.g. 240C vs target 260C), TEMPERATURE_WAIT MUST still execute
+        sim._set_extruder_temp("extruder1", 240.0, reach_now=True)
+        log_before2 = len(sim.log)
+        sim.run_line("M109 S260 T1")
+        emitted2 = sim.log[log_before2:]
+        self.assertTrue(any(line.startswith("TEMPERATURE_WAIT SENSOR=extruder1") for line in emitted2))
+
+    def test_obs02_after_change_arms_crash_detection_after_input_shaper(self) -> None:
+        """OBS-02 (FIXED): after_change_gcode applies SET_INPUT_SHAPER before arming START_CRASH_DETECTION."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=0, temp=250, bed_temp=100, used_tools=(0, 2))
+        log_before = len(sim.log)
+        sim.run_line("T2")
+        emitted = sim.log[log_before:]
+        shaper_idx = next(i for i, line in enumerate(emitted) if line.startswith("_SET_INPUT_SHAPER_BASE"))
+        crash_idx = next(i for i, line in enumerate(emitted) if line == "START_TOOL_CRASH_DETECTION")
+        self.assertLess(shaper_idx, crash_idx)
 
     def test_accidental_ui_macro_clicks_soft_reject_during_multicolor_print(self) -> None:
         """All user maintenance/calibration macros soft-reject without KTC uninitialization while printing/paused."""
@@ -1006,14 +1036,13 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         self.assertFalse(sim.printer["gcode_macro RESUME"]["idle_state"])
         self.assertEqual(sim.printer["gcode_macro BT_AFC_STATUS"]["resume_count"], 1)
 
-    def test_mc09_mode_b_button_down_during_print_up_after_end(self) -> None:
-        """MC-09 (P3): Mode B _WGB_BTN_DISPATCH records DOWN during print; UP after PRINT_END passes hold check."""
+    def test_mc09_fix_mode_b_button_down_ignored_during_print(self) -> None:
+        """MC-09 (P3 FIXED): Mode B _WGB_BTN_DISPATCH ignores DOWN while printing (timestamp stays 0.0)."""
         sim = MultiColorSim(mode="B")
         sim.start_5color_print(initial_tool=0, temp=250, bed_temp=100, used_tools=(0, 1))
         sim.printer.toolhead.estimated_print_time = 200.0
         sim.run_line("_WGB_BTN_DISPATCH LANE=1 EDGE=DOWN")
-        # Timestamp was recorded even though printer was printing!
-        self.assertEqual(sim.printer["gcode_macro _WGB_BTN_DISPATCH"]["afc_down"][1], 200.0)
+        self.assertEqual(sim.printer["gcode_macro _WGB_BTN_DISPATCH"]["afc_down"][1], 0.0)
 
 
 if __name__ == "__main__":
