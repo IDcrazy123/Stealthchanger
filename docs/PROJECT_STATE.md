@@ -2,9 +2,9 @@
 
 > **Quy tắc bắt buộc:** Mọi AI Agent phải đọc file này ngay sau `AGENTS.md` khi bắt đầu phiên làm việc, và cập nhật lại khi kết thúc phiên có thay đổi.
 
-- **Last Updated:** 2026-12-25 16:00 +07:00
-- **Current Stable Version:** `main` tại `7b6c752` (đã đồng bộ local, `origin/main` và `voron-local` — Mode A active, có `WGB1_MCU`/`WGB2_MCU`, 100% comment/README tiếng Anh).
-- **Current Git Branch / Commit:** `main` (`7b6c752` + commit cập nhật tài liệu triển khai). Checkout Pi đồng bộ `origin/main`.
+- **Last Updated:** 2026-12-25 16:18 +07:00
+- **Current Stable Version:** `main` tại `57bb876` (đã đồng bộ local, `origin/main` và `voron-local` — Mode A active, gồm `MC-01`–`MC-07` multi-color macro fixes).
+- **Current Git Branch / Commit:** `main` (`57bb876` + commit cập nhật tài liệu triển khai). Checkout Pi đồng bộ `origin/main`.
 - **Active Project Goal:** Tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** trên nền hệ thống 5-toolhead StealthChanger (KTC-Easy).
 - **Current Deployed Version (trên máy in `voron-local`):**
   - Klipper: `v0.14.0-17-g9ef7a5b01` (`9ef7a5b018ce7e5c35ea1a5f25ffe332d9bf9247`) (`VERIFIED`)
@@ -104,7 +104,8 @@
   - `MC-05` (`print-macros.cfg`): `_PRINT_STATE` lưu `used_tools`, `_RESUME_AFTER_TOOL_CHECK` hâm lại `M104` standby `150 °C` cho các đầu thuộc `used_tools` khi resume sau `idle_timeout` / `tool_crash`.
   - `MC-06` (`prime-lines.cfg`): `_PRIME_LINES_TOOL` tắt toàn bộ hotend (`M104 T* S0`) và trả `_PRINT_STATE='idle'` trước khi gọi `_PRIME_LINES_ABORT`.
   - `MC-07` (`print-macros.cfg`, `tool-crash.cfg`): `PAUSE` / `_TOOL_CRASH_SAFE_PAUSE` cảnh báo khi target chụp < `min_extrude_temp`; `_RESUME_AFTER_TOOL_CHECK` từ chối sớm không chờ `M109` vô ích.
-  - Cập nhật assertion khóa hồi quy tại `tests/test_multicolor_simulation.py`, `tests/test_macro_audit_round2.py`, `tests/test_macro_audit_batch2_3.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS. Chưa push và chưa deploy lên `voron-local`.
+  - Cập nhật assertion khóa hồi quy tại `tests/test_multicolor_simulation.py`, `tests/test_macro_audit_round2.py`, `tests/test_macro_audit_batch2_3.py`. Kết quả: `validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS.
+- [x] **Merge `main` & Triển khai Mode A (`57bb876`) lên `voron-local` (`2026-12-25 16:18 +07`):** Xác nhận GitHub Actions CI PASS trên cả `main` (`51759618281`) và `fix/multicolor-macro-risks` (`51759611281`), pull `~/Stealthchanger` về `57bb876`, chạy `VORON_DEPLOY_DRY_RUN=1` PASS (đúng 4 file `.cfg` thay đổi, render đủ 9 MCU, giữ nguyên `SAVE_CONFIG`), triển khai qua `install.sh` (backup `/home/voron/printer_data/config_backups/config-install-20261225-161719-WpGans`), restart Klipper (`POST /printer/restart` → `ok`). Xác minh runtime: `state: ready`, `0 warnings`, `print_stats: standby`, `AFC_LOADED: False`, `_PRIME_LINES_ABORT` + `_PRINT_STATE.used_tools` + `MC-01`/`MC-02` đã nạp đúng.
 
 ## In Progress
 
@@ -129,5 +130,5 @@
 
 - **VERIFIED local 24/12** — Python 3.14.7, validate_repo 5/5, unittest 24/24, check_afc_patch 10/10, check_print_scenarios 12/12 (80 ca đổi tool có kiểm tổng mm), check_usage_recovery 9/9. CI bổ sung chưa chạy trên GitHub. Chưa push, deploy hoặc thử phần cứng. Hai patch AFC và patch Moonraker chưa áp trên Pi.
 
-- **Deployment Status:** `VERIFIED` Mode A lúc `2026-12-24 21:31 +07`, Klipper `ready`, `warnings: []`, `WGB1_MCU = 38.83 °C`, `WGB2_MCU = 35.08 °C`. Pi đồng bộ `main` (`7b6c752`, backup `/home/voron/printer_data/config_backups/config-install-20261224-212954-W9IM3F`). Các patch AFC/Moonraker chỉ chép sẵn vào `scripts/patches/`, chưa áp dụng.
-- **Verification Status (`2026-12-25`):** `validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS trên nhánh `fix/multicolor-macro-risks` (khóa hồi quy `MC-01`–`MC-07`). Chưa push GitHub, chưa deploy lên `voron-local` và chưa nghiệm thu phần cứng `PAUSE`/`RESUME` thật hoặc `tool_crash` thật.
+- **Deployment Status:** `VERIFIED` Mode A lúc `2026-12-25 16:18 +07`, Klipper `ready`, `0 warnings`, `AFC_LOADED: False`, `MC-01`–`MC-07` đã nạp. Pi đồng bộ `main` (`57bb876`, backup `/home/voron/printer_data/config_backups/config-install-20261225-161719-WpGans`). Các patch AFC/Moonraker chỉ chép sẵn vào `scripts/patches/`, chưa áp dụng.
+- **Verification Status (`2026-12-25`):** `validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS, GitHub Actions CI PASS (`51759618281`), live Klipper runtime `ready` (`0 warnings`). Chưa nghiệm thu phần cứng `PAUSE`/`RESUME` thật hoặc `tool_crash` thật.

@@ -13,7 +13,7 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 - **MC-05 (`config/Printer-Setup/print-macros.cfg`):** `_PRINT_STATE` lưu danh sách `used_tools`; khi resume sau `idle_timeout` hoặc `tool_crash`, `_RESUME_AFTER_TOOL_CHECK` tự bật lại `M104` standby (`150 °C`) cho các đầu đậu tham gia bản in.
 - **MC-06 (`config/Printer-Setup/prime-lines.cfg`):** `_PRIME_LINES_TOOL` tắt toàn bộ tool hotend (`M104 T* S0`) và trả `_PRINT_STATE='idle'` trước khi gọi `_PRIME_LINES_ABORT` khi phát hiện cảm biến sợi trống.
 - **MC-07 (`config/Printer-Setup/print-macros.cfg`, `config/Printer-Setup/tool-crash.cfg`):** `PAUSE` / `_TOOL_CRASH_SAFE_PAUSE` cảnh báo rõ khi target chụp < `min_extrude_temp`; `_RESUME_AFTER_TOOL_CHECK` từ chối sớm mà không chạy `M109` vô ích.
-- Cập nhật assertion khóa hồi quy tại `tests/test_multicolor_simulation.py`, `tests/test_macro_audit_round2.py` và `tests/test_macro_audit_batch2_3.py` (`validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS). Chưa push và chưa deploy lên `voron-local`.
+- Cập nhật assertion khóa hồi quy tại `tests/test_multicolor_simulation.py`, `tests/test_macro_audit_round2.py` và `tests/test_macro_audit_batch2_3.py` (`validate_repo.py` 5/5 PASS, `unittest` 73/73 PASS, GitHub Actions CI run `51759618281` PASS). Đã merge `main` (`57bb876`), chạy `VORON_DEPLOY_DRY_RUN=1` và triển khai Mode A lên `voron-local` (backup `config-install-20261225-161719-WpGans`, Klipper `ready`, `0 warnings`, `AFC_LOADED: False`).
 
 ### 2026-12-25 — Giả lập trạng thái in nhiều màu & Đánh giá rủi ro macro người dùng (chỉ kiểm thử/tài liệu)
 
