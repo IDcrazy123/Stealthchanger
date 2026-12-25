@@ -4,6 +4,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-25 — Giả lập trạng thái in nhiều màu & Đánh giá rủi ro macro người dùng (chỉ kiểm thử/tài liệu)
+
+- Bổ sung bộ giả lập trạng thái in 5 màu (stateful Klipper/KTC-Easy Jinja2) tại `tests/test_multicolor_simulation.py` (`13/13 PASS`), chỉ nạp các file `.cfg` do người dùng viết (loại trừ hoàn toàn macro từ các nguồn clone upstream).
+- Lập báo cáo đánh giá rủi ro tại [`docs/MULTICOLOR_MACRO_RISK_ASSESSMENT.md`](docs/MULTICOLOR_MACRO_RISK_ASSESSMENT.md) tổng hợp 9 rủi ro đã tái hiện (`MC-01`–`MC-09`: 3 P1, 4 P2, 2 P3) cùng các bất biến đã xác minh an toàn khi in nhiều màu (Mode A & Mode B).
+- Không chỉnh sửa `config/*.cfg` và không tác động production (`voron-local` giữ nguyên `be9bb5b`, Mode A, `standby`).
+
 ### 2026-12-24 — Cảm biến nhiệt độ `WGB1_MCU`/`WGB2_MCU` & chuẩn hóa tiếng Anh (`7b6c752`)
 
 - Xác minh `wgb1`/`wgb2` (`stm32f446xx`) hỗ trợ `temperature_mcu` trong Klipper `v0.14.0-17`; bổ sung `[temperature_sensor WGB1_MCU]` và `[temperature_sensor WGB2_MCU]` vào `config/Printer-Setup/BoxTurtle/wgb5.cfg`.
