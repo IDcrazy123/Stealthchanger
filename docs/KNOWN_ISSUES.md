@@ -36,6 +36,6 @@
 ### `KI-015` — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2 - Mitigated local, OPEN)
 - **Status:** Đã có patch Moonraker tùy chọn + SQLite queue/recovery lab (`a71fc25`, `0cecd5c`, VERIFIED 80 ca offline + 9 bài phục hồi). Chưa áp lên Pi và chưa nghiệm thu trên dịch vụ thật. Xem [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015).
 
-### `KI-016` — Phát hiện kiểm toán bản in ABS `000576`: `tool_crash` clock/multi-detect & bed mesh `fade_end=0` tại dock (P1 - Fixed local / Pending deploy & review)
-- **Status:** Đã vá offline trên nhánh `fix/voron-audit-000576` cho các mục `A1`/`A3`/`A5` ([`tool_crash-monotonic-and-multidetect.patch`](../config/scripts/patches/tool_crash-monotonic-and-multidetect.patch), chưa áp lên Pi) và `A2`/`A4`/`B1`–`B8`/`C1`/`C3`/`C4`.
-- **Chờ duyệt cơ khí (`A6`):** `[bed_mesh]` đặt `fade_end=0` giữ bù Z lưới thích ứng (`+0.104 mm` tại dock `T1`, `+0.124 mm` tại dock `T2` ở `Z=330–331`). Chưa tự ý đổi `[bed_mesh]` hoặc tọa độ dock; chờ người vận hành duyệt hướng tách bù lưới khi đổi đầu hoặc bật `fade_end`.
+### `KI-016` — Phát hiện kiểm toán `Voron-Audit-000576` & `Voron-Audit-Windows-9dc4380` (`N1`–`N6`) (P1 - Fixed local / Pending deploy & review)
+- **Status:** Đã vá offline trên nhánh `fix/voron-audit-windows-n1-n6` (gộp sau `8b6aa77`) cho toàn bộ `N1`–`N6`, `A2`/`A4`/`B1`–`B8`/`C1`/`C3`/`C4` và nối dây patch 2 trong `config/scripts/install.sh`. Chưa áp lên Pi (`voron-local` vẫn chạy `d8334b1`).
+- **Chờ duyệt / giới hạn upstream:** `A6` (`[bed_mesh]` `fade_end=0` bù `+0.104..+0.124 mm` tại dock `T1`/`T2` ở `Z=330–331`, chờ duyệt cơ khí); `A3` (upstream KTC `validate_detected_tool` khi 2 cảm biến cùng bật); `A7` (upstream `gcode:command_error` reset KTC về `uninitialized`, giảm thiểu bằng Soft-Reject theo `ADR-005`); `B4` (phân biệt nguồn gọi `PRINT_END` thủ công vs cuối tệp SD); `C2` (Mode B chờ nghiệm thu phần cứng).

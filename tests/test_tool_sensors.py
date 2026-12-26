@@ -52,7 +52,7 @@ class SensorTests(unittest.TestCase):
                     with self.subTest(sensor=key, state=state):
                         printer = {
                             "toolchanger": tc, "tool": dict(extruder=ext),
-                            ext: dict(can_extrude=True),
+                            ext: dict(can_extrude=True, target=230.0, temperature=230.0),
                             "toolhead": dict(extruder=ext, homed_axes="xyz"),
                             "pause_resume": dict(is_paused=True),
                             "gcode_macro _PRINT_STATE": dict(paused_tool=i),
@@ -69,7 +69,10 @@ class SensorTests(unittest.TestCase):
                                    toolchanger=tc, TOOL=i, START_TOOL_TEMP=230,
                                    settings={ext: dict(max_temp=300)},
                                    action_raise_error=reject)
-                        pre, post = before.render(ctx), after.render(ctx)
+                        pre_printer = dict(printer)
+                        pre_printer[ext] = dict(can_extrude=False, target=0.0, temperature=25.0)
+                        pre_ctx = dict(ctx, printer=pre_printer)
+                        pre, post = before.render(pre_ctx), after.render(ctx)
                         if state and state.get("enabled") and state.get("filament_detected"):
                             self.assertIn(str({i: 230}), check.render(ctx))
                             self.assertIn("M109 S230", pre)

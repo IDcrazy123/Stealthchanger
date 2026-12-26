@@ -60,11 +60,14 @@ def make_instance(cls):
 
     obj.gcode = MagicMock()
     obj.crash_gcode = MagicMock()
+    obj.virtual_sdcard = MagicMock()
+    obj.virtual_sdcard.is_active.return_value = True
     obj.pause_resume = MagicMock()
     obj.pause_resume.is_paused = False
     obj.printer = MagicMock()
     obj.printer.lookup_object.side_effect = lambda name, default=None: (
-        obj.pause_resume if name == "pause_resume" else default
+        obj.pause_resume if name == "pause_resume"
+        else (obj.virtual_sdcard if name == "virtual_sdcard" else default)
     )
 
     tools = {
@@ -119,8 +122,18 @@ class ToolCrashPatchTests(unittest.TestCase):
         tc.reactor.register_callback.assert_called_once()
         scheduled_at = tc.reactor.register_callback.call_args.args[1]
         self.assertAlmostEqual(scheduled_at, 100.6, places=4)
-        # virtual_sdcard paused immediately
+        # virtual_sdcard paused immediately when active
         tc.pause_resume.send_pause_command.assert_called_once()
+
+    def test_n1_idle_crash_does_not_call_send_pause_command(self) -> None:
+        tc = make_instance(self.PatchedCls)
+        tc.virtual_sdcard.is_active.return_value = False
+        tc.toolchanger.tools[1].detect_state = False
+        tc._sync_expected()
+        tc.mono += 0.5
+        tc._sync_expected()
+        tc.reactor.register_callback.assert_called_once()
+        tc.pause_resume.send_pause_command.assert_not_called()
 
     def test_a3_multiple_tools_detected_triggers_crash(self) -> None:
         tc = make_instance(self.PatchedCls)

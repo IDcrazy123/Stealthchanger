@@ -261,7 +261,7 @@ class MacroAuditRound2Tests(unittest.TestCase):
         self.assertNotIn("VARIABLE=idle_state VALUE=False", out_refuse)
 
         # Once hot and ready, _RESUME_FINALIZE runs RESUME_BASE then clears idle_state.
-        p["extruder"]["can_extrude"] = True
+        p["extruder"].update(can_extrude=True, target=245.0, temperature=245.0)
         out_ok = finalize.render(printer=p, params={"VELOCITY": 100.0})
         self.assertIn("RESUME_BASE VELOCITY=100.0", out_ok)
         self.assertIn("SET_GCODE_VARIABLE MACRO=RESUME VARIABLE=idle_state VALUE=False", out_ok)

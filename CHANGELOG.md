@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-26 — Xác minh & khắc phục 6 phát hiện mới `Voron-Audit-Windows-9dc4380` (`N1`–`N6`) + nối dây `install.sh`
+
+- **P0 `N1` (thứ tự SD dừng trước macro crash):** Bọc `pause_resume.send_pause_command()` bằng kiểm tra `virtual_sdcard.is_active()` trong `tool_crash-monotonic-and-multidetect.patch`; sửa `_TOOL_CRASH_SAFE_PAUSE` xử lý cả `print_stats.state == "paused"` khi `is_paused == False`, chốt `_TOOL_RECOVERY=1` và tắt toàn bộ hotend trước `PAUSE_BASE` / kiểm tra tiên quyết (tách `_TOOL_CRASH_PREREQ_ABORT` để đảm bảo lệnh tắt nhiệt & chốt khóa luôn chạy trước ngoại lệ).
+- **P1 `N2`–`N4` & `A2`/`B2`/`B3`/`B5`/`B7`:** Chờ đủ `resume_temp` (`saved_temp` hoặc đích thủ công hợp lệ) trước khi đùn/resume (`N2`); kiểm tra `VELOCITY` hữu hạn & dương trước khi gia nhiệt (`B7`); bọc `SELECT_TOOL`/`UNSELECT_TOOL` chặn khi `_TOOL_RECOVERY=1` (`A2`) và gọi `_AFC_DEFERRED_RUNOUT` đồng bộ ngay sau đổi đầu để chặn lệnh `G1 E` đi trước (`N3`); chặn `_PRIME_LINES_EXTRUDE` khi paused/khóa phục hồi (`N4`) và kiểm tra lại `detected_tool_number`, homing, extruder, cảm biến hợp lệ (`B2`); truyền `REASON` rõ ràng vào `_PRIME_LINES_ABORT` (`N5`); dời `_TOOL_RECOVERY=0`, `idle_state=False` và `{client.user_resume_macro}` (`M117 Printing`) xuống sau `_CLIENT_EXTRUDE` và `RESUME_BASE` (`N6`/`B8`); siết `M109` không `T=` khi `detected_tool != active_tool` (`B3`); nâng lỗi khi `PRINT_START` gặp `_PRINT_STATE=paused` cũ lúc mở job SD mới (`B5`).
+- **P2 `C4` & triển khai (`install.sh`):** Sửa `TEST_SPEED` nâng Z bằng `[cur_z, bound+10]|max` để không hạ Z sớm trước XY (`C4`); bổ sung kiểm tra preflight tuần tự, sao lưu và áp `tool_crash-monotonic-and-multidetect.patch` vào `config/scripts/install.sh`.
+
 ### 2026-12-26 — Xác minh & khắc phục phát hiện kiểm toán `Voron-Audit-000576` (`KI-016`)
 
 - **Runtime `tool_crash.py` (`A1`, `A3`, `A5`):** Tạo patch tăng dần `config/scripts/patches/tool_crash-monotonic-and-multidetect.patch` kèm `tests/test_tool_crash_patch.py`: dùng đồng hồ đơn điệu host `reactor.monotonic()` thay cho MCU `print_time` khi đặt callback (loại bỏ trễ ~10.98 s), gọi `pause_resume.send_pause_command()` ngay khi xác nhận crash để dừng `virtual_sdcard`, coi phát hiện nhiều đầu đồng thời (`active_count > 1`) là lỗi, và chống đếm đôi callback sát nhau (`>= watchdog_interval * 0.5`).

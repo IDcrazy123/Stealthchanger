@@ -113,7 +113,11 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         self.assertIn("_PRIME_LINES_ABORT T=2", out_empty)
         abort_macro = load_macro("Printer-Setup/prime-lines.cfg", "_PRIME_LINES_ABORT")
         with self.assertRaises(ValueError) as ctx:
-            abort_macro.render(printer=p, params={"T": 2}, action_raise_error=reject)
+            abort_macro.render(
+                printer=p,
+                params={"T": 2, "REASON": "filament sensor reports empty"},
+                action_raise_error=reject,
+            )
         self.assertIn("T2 filament sensor reports empty", str(ctx.exception))
 
     # --- MA-17: BED_FAN_OFF / ON warnings during dryer or active print ---

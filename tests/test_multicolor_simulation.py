@@ -638,9 +638,9 @@ class MultiColorSim:
                 self.fail_next_verify_tool = None
                 self.printer.toolchanger.status = "error"
                 self._raise_error(f"VERIFY_TOOL_DETECTED failed for T{req}")
-        elif cmd == "SELECT_TOOL":
+        elif cmd in ("SELECT_TOOL", "_SELECT_TOOL_BASE"):
             self._simulate_select_tool(int(params["T"]))
-        elif cmd == "UNSELECT_TOOL":
+        elif cmd in ("UNSELECT_TOOL", "_UNSELECT_TOOL_BASE"):
             self._simulate_unselect_tool()
         elif cmd == "G28":
             self.printer.toolhead.homed_axes = "xyz"
@@ -1413,7 +1413,7 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
             i for i, line in enumerate(emitted) if line == "SET_HEATER_TEMPERATURE HEATER=extruder2 TARGET=0"
         )
         paused_hook_idx = next(i for i, line in enumerate(emitted) if line.startswith("_PRINT_PAUSED"))
-        self.assertLess(pause_idx, heat_off_idx)
+        self.assertLess(heat_off_idx, pause_idx)
         self.assertLess(heat_off_idx, paused_hook_idx)
 
     def test_b2_prime_lines_extrude_rechecks_sensor_after_m109(self) -> None:
@@ -1517,6 +1517,168 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         z_idx = next(i for i, line in enumerate(emitted) if line.startswith("G0 Z"))
         xy_idx = next(i for i, line in enumerate(emitted) if line.startswith("G1 X"))
         self.assertLess(z_idx, xy_idx)
+
+    def test_n1_crash_macro_handles_sd_paused_before_pause_base_and_cools_even_on_error(self) -> None:
+        """N1: If SD stops before crash macro (print_stats=paused, is_paused=False), hotends cool and PAUSE_BASE runs."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim.printer.print_stats.state = "paused"
+        sim.printer.pause_resume.is_paused = False
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
+        for i in range(5):
+            ext = "extruder" if i == 0 else f"extruder{i}"
+            self.assertEqual(sim.printer[ext]["target"], 0.0)
+
+        # Even if PAUSE_BASE fails, hotends must already be set to 0C
+        sim2 = MultiColorSim(mode="A")
+        sim2.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim2.printer.print_stats.state = "paused"
+        sim2.printer.pause_resume.is_paused = False
+        sim2.printer.configfile.config["gcode_macro PAUSE"]["rename_existing"] = "MISSING"
+        with self.assertRaises(KlipperCommandError):
+            sim2.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        self.assertEqual(sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        self.assertEqual(sim2.printer.extruder2.target, 0.0)
+
+    def test_n2_resume_waits_for_manual_target_when_only_above_min_extrude(self) -> None:
+        """N2: Saved 150C, manual target 250C, temp 171C -> waits with M109 S250 before RESUME_BASE."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim._set_extruder_temp("extruder2", 150.0, reach_now=True)
+        sim.run_line("PAUSE")
+        sim.trigger_idle_timeout()
+        sim._set_extruder_temp("extruder2", 250.0, reach_now=False)
+        sim.printer.extruder2.temperature = 171.0
+        sim._update_can_extrude("extruder2")
+        log_before = len(sim.log)
+        sim.run_line("RESUME")
+        emitted = sim.log[log_before:]
+        self.assertTrue(any("M109" in line and "250" in line for line in emitted))
+        self.assertFalse(sim.printer.pause_resume.is_paused)
+        self.assertGreaterEqual(sim.printer.extruder2.temperature, 245.0)
+
+        # Cooling-down case: temp 270C on target 250C also waits with M109 S250
+        sim2 = MultiColorSim(mode="A")
+        sim2.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim2._set_extruder_temp("extruder2", 150.0, reach_now=True)
+        sim2.run_line("PAUSE")
+        sim2.trigger_idle_timeout()
+        sim2._set_extruder_temp("extruder2", 250.0, reach_now=False)
+        sim2.printer.extruder2.temperature = 270.0
+        sim2._update_can_extrude("extruder2")
+        log_before2 = len(sim2.log)
+        sim2.run_line("RESUME")
+        self.assertTrue(any("M109" in line and "250" in line for line in sim2.log[log_before2:]))
+
+    def test_n3_select_tool_runs_deferred_runout_synchronously_before_extrude(self) -> None:
+        """N3: Empty sensor after T1 swap pauses synchronously inside SELECT_TOOL before next G1 E."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(1, 2))
+        sim._set_extruder_temp("extruder1", 250.0, reach_now=True)
+        sim.printer["filament_switch_sensor filament_sensor_T1"]["filament_detected"] = False
+        sim.run_line("T1")
+        # Even WITHOUT ticking delayed_gcode or calling M109, print must already be paused cleanly
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+
+    def test_n4_prime_lines_extrude_refuses_when_paused_or_recovery_active(self) -> None:
+        """N4: Direct _PRIME_LINES_EXTRUDE while paused + recovery=1 emits zero motion and keeps lock."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        sim._set_extruder_temp("extruder2", 250.0, reach_now=True)
+        log_before = len(sim.log)
+        sim.run_line("_PRIME_LINES_EXTRUDE T=2 SLOT=0 COUNT=1 FINAL=1")
+        emitted = sim.log[log_before:]
+        self.assertFalse(any(line.startswith(("G0 ", "G1 ")) for line in emitted))
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+
+    def test_n5_prime_lines_abort_reports_heater_reason_not_empty_filament(self) -> None:
+        """N5: Cold nozzle after M109 with filament present reports heater error, not empty filament."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.print_stats.state = "printing"
+        sim.printer["gcode_macro _PRINT_STATE"]["state"] = "starting"
+        sim.printer.toolhead.homed_axes = "xyz"
+        sim.printer["filament_switch_sensor filament_sensor_T2"]["filament_detected"] = True
+        sim.run_line("SELECT_TOOL T=2")
+        sim._set_extruder_temp("extruder2", 130.0, reach_now=True)
+        with self.assertRaises(KlipperCommandError) as ctx:
+            sim.run_line("_PRIME_LINES_EXTRUDE T=2 SLOT=0 COUNT=1 FINAL=1")
+        msg = str(ctx.exception).lower()
+        self.assertIn("not hot enough", msg)
+        self.assertNotIn("filament sensor reports empty", msg)
+        self.assertEqual(sim.printer.extruder2.target, 0.0)
+
+    def test_n6_b7_resume_velocity_zero_no_heat_and_base_error_preserves_lock(self) -> None:
+        """N6/B7: VELOCITY=0 rejects before heating; RESUME_BASE error keeps recovery=1 and paused UI."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        self.assertEqual(sim.printer.extruder2.target, 0.0)
+        sim.run_line("RESUME VELOCITY=0")
+        self.assertEqual(sim.printer.extruder2.target, 0.0)
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+
+        # Simulate RESUME_BASE failing after crash recovery confirmation check
+        sim2 = MultiColorSim(mode="A")
+        sim2.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim2.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        orig_run = sim2.run_line
+        def fail_resume_base(line, **kwargs):
+            if line.strip().startswith("RESUME_BASE"):
+                sim2._raise_error("injected RESUME_BASE failure")
+            return orig_run(line, **kwargs)
+        sim2.run_line = fail_resume_base
+        log_before = len(sim2.log)
+        with self.assertRaises(KlipperCommandError):
+            sim2.run_line("RESUME")
+        self.assertEqual(sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        self.assertEqual(sim2.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
+        self.assertNotIn("M117 Printing", sim2.log[log_before:])
+
+    def test_a2_direct_select_and_unselect_blocked_during_recovery(self) -> None:
+        """A2: Direct SELECT_TOOL T=1 and UNSELECT_TOOL are refused while _TOOL_RECOVERY=1."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(1, 2))
+        sim.printer["gcode_macro _TOOL_RECOVERY"]["required"] = 1
+        sim.run_line("SELECT_TOOL T=1")
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        sim.run_line("UNSELECT_TOOL")
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+
+    def test_b3_m109_without_t_refused_when_detected_mismatch(self) -> None:
+        """B3: M109 S230 without T is refused when active=T2 but detected=-1."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=200, bed_temp=100, used_tools=(0, 2))
+        sim.printer.toolchanger.detected_tool_number = -1
+        sim.responses.clear()
+        sim.run_line("M109 S230")
+        self.assertEqual(sim.printer.extruder2.target, 200.0)
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+
+    def test_b5_stale_paused_phase_on_new_sd_start_raises_error(self) -> None:
+        """B5: Stale _PRINT_STATE=paused when new SD job starts (is_paused=False) raises error."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.print_stats.state = "printing"
+        sim.printer.pause_resume.is_paused = False
+        sim.printer["gcode_macro _PRINT_STATE"]["state"] = "paused"
+        with self.assertRaises(KlipperCommandError):
+            sim.run_line("PRINT_START TOOL=0 TOOL_TEMP=250 BED_TEMP=100 T0_TEMP=250")
+
+    def test_c4_test_speed_does_not_lower_z_before_xy_travel(self) -> None:
+        """C4: TEST_SPEED BOUND=20 from Z=200 keeps Z >= 200 before XY travel."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.quad_gantry_level.applied = True
+        sim.printer.toolhead.position["z"] = 200.0
+        log_before = len(sim.log)
+        sim.run_line("TEST_SPEED ITERATIONS=1 BOUND=20")
+        emitted = sim.log[log_before:]
+        z_line = next(line for line in emitted if line.startswith("G0 Z"))
+        self.assertIn("Z200.0", z_line)
 
 
 if __name__ == "__main__":

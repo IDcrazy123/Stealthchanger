@@ -1,3 +1,5 @@
+diff --git a/tool_crash.py b/tool_crash.py
+index b902854..5bbb1d5 100644
 --- a/tool_crash.py
 +++ b/tool_crash.py
 @@ -49,6 +49,7 @@ class ToolCrash:
@@ -67,14 +69,17 @@
  
      # Edge detection checks basded on trigger of sensors
      def _on_detect_edge(self, eventtime, is_triggered):
-@@ -173,6 +191,14 @@ class ToolCrash:
+@@ -173,6 +191,17 @@ class ToolCrash:
          self.enabled = False
          self._cancel_watchdog()
          self.gcode.respond_info(msg)
-+        # A1: stop virtual_sdcard from reading further lines immediately on crash
++        # A1 / N1: stop virtual_sdcard from reading further lines immediately on crash,
++        # only when a virtual_sdcard job is actually active (never pause idle state).
 +        if self.crash_gcode is not None:
++            v_sd = self.printer.lookup_object('virtual_sdcard', None)
 +            pause_resume = self.printer.lookup_object('pause_resume', None)
-+            if pause_resume is not None and not pause_resume.is_paused:
++            if (v_sd is not None and v_sd.is_active()
++                    and pause_resume is not None and not pause_resume.is_paused):
 +                try:
 +                    pause_resume.send_pause_command()
 +                except Exception as exc:
