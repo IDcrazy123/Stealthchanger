@@ -35,3 +35,7 @@
 
 ### `KI-015` — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2 - Mitigated local, OPEN)
 - **Status:** Đã có patch Moonraker tùy chọn + SQLite queue/recovery lab (`a71fc25`, `0cecd5c`, VERIFIED 80 ca offline + 9 bài phục hồi). Chưa áp lên Pi và chưa nghiệm thu trên dịch vụ thật. Xem [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015).
+
+### `KI-016` — Phát hiện kiểm toán bản in ABS `000576`: `tool_crash` clock/multi-detect & bed mesh `fade_end=0` tại dock (P1 - Fixed local / Pending deploy & review)
+- **Status:** Đã vá offline trên nhánh `fix/voron-audit-000576` cho các mục `A1`/`A3`/`A5` ([`tool_crash-monotonic-and-multidetect.patch`](../config/scripts/patches/tool_crash-monotonic-and-multidetect.patch), chưa áp lên Pi) và `A2`/`A4`/`B1`–`B8`/`C1`/`C3`/`C4`.
+- **Chờ duyệt cơ khí (`A6`):** `[bed_mesh]` đặt `fade_end=0` giữ bù Z lưới thích ứng (`+0.104 mm` tại dock `T1`, `+0.124 mm` tại dock `T2` ở `Z=330–331`). Chưa tự ý đổi `[bed_mesh]` hoặc tọa độ dock; chờ người vận hành duyệt hướng tách bù lưới khi đổi đầu hoặc bật `fade_end`.

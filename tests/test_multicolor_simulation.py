@@ -151,7 +151,7 @@ class MultiColorSim:
         neopixels = {}
         sensors = {}
         config_map: dict[str, Any] = {
-            "stepper_z": {"position_max": "335"},
+            "stepper_z": {"position_max": "347"},
             "input_shaper": {
                 "shaper_freq_x": "57.2",
                 "shaper_type_x": "mzv",
@@ -164,7 +164,7 @@ class MultiColorSim:
             "gcode_macro PAUSE": {"rename_existing": "PAUSE_BASE"},
         }
         settings_map: dict[str, Any] = {
-            "printer": {"max_velocity": 450.0, "max_accel": 10000.0},
+            "printer": {"max_velocity": 350.0, "max_accel": 7000.0},
             "heater_bed": {"max_temp": 120.0},
             "idle_timeout": {"timeout": 1800.0},
             "pause_resume": {"recover_velocity": 100.0},
@@ -248,10 +248,10 @@ class MultiColorSim:
                 "extruder": "extruder",
                 "position": CoordDict({"x": 175.0, "y": 175.0, "z": 10.0, "e": 0.0}),
                 "axis_minimum": CoordDict({"x": 0.0, "y": -10.0, "z": -5.0, "e": 0.0}),
-                "axis_maximum": CoordDict({"x": 350.0, "y": 350.0, "z": 335.0, "e": 0.0}),
+                "axis_maximum": CoordDict({"x": 348.0, "y": 336.0, "z": 347.0, "e": 0.0}),
                 "estimated_print_time": 100.0,
-                "max_velocity": 450.0,
-                "max_accel": 10000.0,
+                "max_velocity": 350.0,
+                "max_accel": 7000.0,
                 "minimum_cruise_ratio": 0.5,
             },
             "gcode_move": {
@@ -815,10 +815,9 @@ class MultiColorSim:
                 self._render_and_run(self.tc_hooks["error_gcode"])
             return
 
-        # Pickup succeeded
+        # Pickup succeeded: real KTC-Easy runs after_change_gcode while status is STILL "changing"
         self.printer.toolchanger.tool_number = target_tn
         self.printer.toolchanger.detected_tool_number = target_tn
-        self.printer.toolchanger.status = "ready"
         self.printer.toolhead.extruder = target_tool.extruder
         # Move back to safe_y after pickup
         self.printer.toolhead.position["y"] = float(target_tool.params_safe_y)
@@ -827,6 +826,8 @@ class MultiColorSim:
             self._render_and_run(
                 self.tc_hooks["after_change_gcode"], extra_ctx={"tool": target_tool}
             )
+        if self.printer.toolchanger.status == "changing":
+            self.printer.toolchanger.status = "ready"
 
     def _simulate_unselect_tool(self) -> None:
         cur_tn = int(self.printer.toolchanger.tool_number)
@@ -845,7 +846,7 @@ class MultiColorSim:
         self.printer.toolchanger.tool_number = -1
         self.printer.toolchanger.detected_tool_number = -1
         self.printer.toolchanger.status = "ready"
-        self.printer.toolhead.extruder = ""
+        # Real Klipper kinematics/extruder.py retains last active extruder name on unselect
 
     def trigger_delayed_gcode(self, name: str) -> None:
         key = name.upper()
@@ -931,12 +932,16 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim.trigger_delayed_gcode("_FILTER_RUNOUT_T1")
         self.assertFalse(sim.printer.pause_resume.is_paused)
 
-        # Case B: Switching back to T1 now detects empty sensor in after_change_gcode and pauses!
+        # Case B: Switching back to T1 defers runout until KTC finishes swap (B1 / MC-01)
         sim.run_line("M104 T1 S250")
         sim.run_line("T1")
+        if "_AFC_POST_SWAP_RUNOUT_CHECK" in sim.delayed_timers:
+            sim.trigger_delayed_gcode("_AFC_POST_SWAP_RUNOUT_CHECK")
         self.assertTrue(sim.printer.pause_resume.is_paused)
         self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
         self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], 1)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+        self.assertEqual(sim._tool_pos_tuple(), (180.0, 120.0, 30.0))
         self.assertEqual(sim.extrude_while_empty_events, [])
 
     def test_mc02_fix_mid_toolchange_pickup_error_blocks_resume_from_dock(self) -> None:
@@ -1379,6 +1384,139 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
             self.assertFalse(sim.printer[ext]["enabled"])
             self.assertFalse(sim.printer[f"AFC_stepper lane{tn}"]["stepper_enabled"])
             self.assertFalse(sim.printer[f"AFC_stepper lane{tn}"]["buffer_enabled"])
+
+    # --- Voron-Audit-000576 Regression Suite (A2, A4, B2..B8, C3, C4) ---
+
+    def test_a2_tool_macros_refuse_swap_while_tool_recovery_active(self) -> None:
+        """A2: T0..T4 soft-reject when _TOOL_RECOVERY.required == 1 so no dock motion occurs."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2))
+        sim.printer["gcode_macro _TOOL_RECOVERY"]["required"] = 1
+        sim.run_line("PAUSE")
+        for tn in range(5):
+            sim.responses.clear()
+            log_before = len(sim.log)
+            sim.run_line(f"T{tn}")
+            self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+            self.assertFalse(any(cmd.startswith("SELECT_TOOL") for cmd in sim.log[log_before:]))
+            self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+
+    def test_a4_crash_pause_shuts_off_hotends_before_print_paused_and_retract(self) -> None:
+        """A4: _TOOL_CRASH_SAFE_PAUSE turns off all hotends immediately after PAUSE_BASE before LED/retract."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        log_before = len(sim.log)
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        emitted = sim.log[log_before:]
+        pause_idx = emitted.index("PAUSE_BASE")
+        heat_off_idx = next(
+            i for i, line in enumerate(emitted) if line == "SET_HEATER_TEMPERATURE HEATER=extruder2 TARGET=0"
+        )
+        paused_hook_idx = next(i for i, line in enumerate(emitted) if line.startswith("_PRINT_PAUSED"))
+        self.assertLess(pause_idx, heat_off_idx)
+        self.assertLess(heat_off_idx, paused_hook_idx)
+
+    def test_b2_prime_lines_extrude_rechecks_sensor_after_m109(self) -> None:
+        """B2: _PRIME_LINES_EXTRUDE aborts and turns off hotends if sensor goes empty during M109 wait."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.print_stats.state = "printing"
+        sim.printer["gcode_macro _PRINT_STATE"]["state"] = "starting"
+        sim._set_extruder_temp("extruder1", 250.0, reach_now=True)
+        sim.printer.toolchanger.tool_number = 1
+        sim.printer.toolchanger.detected_tool_number = 1
+        sim.printer.toolhead.extruder = "extruder1"
+        sim.set_filament(1, False)
+        with self.assertRaises(KlipperCommandError):
+            sim.run_line("_PRIME_LINES_EXTRUDE T=1 SLOT=0 COUNT=2 FINAL=0")
+        self.assertEqual(sim.printer.extruder1.target, 0.0)
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
+        self.assertEqual(sim.extrude_while_empty_events, [])
+
+    def test_b3_m109_without_t_refuses_positive_heat_when_shuttle_empty(self) -> None:
+        """B3: M109 S210 without T= when toolchanger.tool_number == -1 refuses to heat docked extruder."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.toolchanger.tool_number = -1
+        sim.printer.toolchanger.detected_tool_number = -1
+        sim.printer.toolhead.extruder = "extruder2"
+        sim.responses.clear()
+        log_before = len(sim.log)
+        sim.run_line("M109 S210")
+        self.assertFalse(any(cmd.startswith("M109.9999") for cmd in sim.log[log_before:]))
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+        self.assertEqual(sim.printer.extruder2.target, 0.0)
+
+    def test_b4_print_end_marks_finish_error_when_motion_skipped(self) -> None:
+        """B4: PRINT_END with mismatched tool sensor sets finish_error=1 and shows error LED, not Complete."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim.printer.toolchanger.detected_tool_number = -1
+        sim.run_line("PRINT_END")
+        self.assertIn("_SET_LED_STATUS_ERROR", sim.log)
+        self.assertNotIn("_SET_LED_STATUS_COMPLETE", sim.log)
+
+    def test_b5_print_start_quotes_material_with_space_and_blocks_stale_sd_start(self) -> None:
+        """B5: MATERIAL with spaces ('ABS GF') parses cleanly; stale starting during SD print raises error."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.print_stats.state = "printing"
+        sim.run_line('PRINT_START TOOL=0 TOOL_TEMP=250 BED_TEMP=100 MATERIAL="ABS GF" SOAK=0 T0_TEMP=250')
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "printing")
+        self.assertTrue(any('MATERIAL="ABS GF"' in line for line in sim.log))
+
+        sim2 = MultiColorSim(mode="A")
+        sim2.printer.print_stats.state = "printing"
+        sim2.printer["gcode_macro _PRINT_STATE"]["state"] = "starting"
+        with self.assertRaises(KlipperCommandError):
+            sim2.run_line("PRINT_START TOOL=0 TOOL_TEMP=250 BED_TEMP=100 T0_TEMP=250")
+
+    def test_b6_resume_allows_manual_hot_temp_after_150c_standby_capture(self) -> None:
+        """B6: PAUSE captures 150C standby -> idle_timeout -> operator manually heats to 250C -> RESUME succeeds."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim._set_extruder_temp("extruder2", 150.0, reach_now=True)
+        sim.run_line("PAUSE")
+        sim.trigger_idle_timeout()
+        sim._set_extruder_temp("extruder2", 250.0, reach_now=True)
+        sim.run_line("RESUME")
+        self.assertFalse(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer.extruder2.target, 250.0)
+
+    def test_b7_resume_finalize_rejects_non_positive_velocity_before_state_changes(self) -> None:
+        """B7: _RESUME_FINALIZE with VELOCITY=0 refuses before clearing _TOOL_RECOVERY or extruding."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim.run_line("PAUSE")
+        sim.printer["gcode_macro _TOOL_RECOVERY"]["required"] = 1
+        sim.responses.clear()
+        log_before = len(sim.log)
+        sim.run_line("_RESUME_FINALIZE VELOCITY=0")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        self.assertFalse(any(cmd.startswith("_CLIENT_EXTRUDE") for cmd in sim.log[log_before:]))
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+
+    def test_b8_resume_clears_stale_tool_crash_m117_banner(self) -> None:
+        """B8: _LED_RESUME_WRAPPER emits M117 Printing to clear stale crash message."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim.run_line("PAUSE")
+        log_before = len(sim.log)
+        sim.run_line("RESUME")
+        self.assertIn("M117 Printing", sim.log[log_before:])
+
+    def test_c4_test_speed_rejects_manual_y_min_below_safe_y_and_lifts_z_first(self) -> None:
+        """C4: TEST_SPEED rejects Y_MIN=30 on StealthChanger and lifts Z before initial XY travel."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.quad_gantry_level.applied = True
+        with self.assertRaises(KlipperCommandError):
+            sim.run_line("TEST_SPEED Y_MIN=30")
+        sim2 = MultiColorSim(mode="A")
+        sim2.printer.quad_gantry_level.applied = True
+        log_before = len(sim2.log)
+        sim2.run_line("TEST_SPEED ITERATIONS=1")
+        emitted = sim2.log[log_before:]
+        z_idx = next(i for i, line in enumerate(emitted) if line.startswith("G0 Z"))
+        xy_idx = next(i for i, line in enumerate(emitted) if line.startswith("G1 X"))
+        self.assertLess(z_idx, xy_idx)
 
 
 if __name__ == "__main__":

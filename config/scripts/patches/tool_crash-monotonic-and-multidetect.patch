@@ -1,0 +1,84 @@
+--- a/tool_crash.py
++++ b/tool_crash.py
+@@ -49,6 +49,7 @@ class ToolCrash:
+         self.crash_mintime = config.getfloat('crash_mintime', 0.5, above=0.)
+         self._watchdog_interval=config.getfloat('watchdog_interval',0.500, above=0.)
+         self._watchdog_error_count=0
++        self._last_error_monotonic=None
+         self._watchdog_error_threshold=config.getint('watchdog_threshold',2);
+         self._home_timestamp=0.0
+         self._home_timeblock=config.getfloat('home_timeblock',1.0, above=0.)
+@@ -118,6 +119,7 @@ class ToolCrash:
+ 
+     def _cancel_watchdog(self):
+         self._watchdog_error_count = 0
++        self._last_error_monotonic = None
+         if self._watchdog_timer is not None:
+             self.reactor.unregister_timer(self._watchdog_timer)
+             self._watchdog_timer = None
+@@ -129,26 +131,42 @@ class ToolCrash:
+             return
+         elif self._state == STATE_PROBING:
+             return
++        now_mono = self.reactor.monotonic()
+         # compare active tool to tap sensor state
+         active_tool = self.toolchanger.active_tool
+         err_msg = ""
+         if active_tool is not None:
+-            active_count=0
++            detected_names = []
+             for tool in self.toolchanger.tool_numbers:
+-                active_count += 1 if self.toolchanger.tools[tool].detect_state else 0
++                if self.toolchanger.tools[tool].detect_state:
++                    detected_names.append(self.toolchanger.tools[tool].name)
++            active_count = len(detected_names)
+ 
+             # if no active tools, or active tool's state is wrong - then we have crashed
+             if active_count==0 or not self.toolchanger.tools[active_tool.tool_number].detect_state:
+-                self._watchdog_error_count += 1 # note the error
+-                err_msg = "tool_crash: watchdog detected crash of " + self.toolchanger.active_tool.name
++                if (self._last_error_monotonic is None
++                        or (now_mono - self._last_error_monotonic) >= self._watchdog_interval * 0.5):
++                    self._watchdog_error_count += 1 # note the error
++                    self._last_error_monotonic = now_mono
++                err_msg = "tool_crash: watchdog detected crash of " + active_tool.name + f" (detected={detected_names})"
+             elif active_count == 1:
+-                self._watchdog_error_count=0; # reset - all is well
+-            else: # multiple tools will eventually cause a crash once resolved..  
+-                self._watchdog_error_count = 0
++                self._watchdog_error_count = 0 # reset - all is well
++                self._last_error_monotonic = None
++            else:
++                # A3: multiple simultaneous tool detections must be treated as a fault
++                if (self._last_error_monotonic is None
++                        or (now_mono - self._last_error_monotonic) >= self._watchdog_interval * 0.5):
++                    self._watchdog_error_count += 1
++                    self._last_error_monotonic = now_mono
++                err_msg = (
++                    f"tool_crash: multiple tools detected while {active_tool.name} active "
++                    f"(detected={detected_names})"
++                )
+             
+         # check to see if we've seen multiple consecutive failures
+         if self._watchdog_error_count >= self._watchdog_error_threshold:
+-            self._do_crash(err_msg,self._now_pt())
++            # A1: use host monotonic clock for reactor callbacks, never MCU print_time
++            self._do_crash(err_msg, now_mono)
+ 
+     # Edge detection checks basded on trigger of sensors
+     def _on_detect_edge(self, eventtime, is_triggered):
+@@ -173,6 +191,14 @@ class ToolCrash:
+         self.enabled = False
+         self._cancel_watchdog()
+         self.gcode.respond_info(msg)
++        # A1: stop virtual_sdcard from reading further lines immediately on crash
++        if self.crash_gcode is not None:
++            pause_resume = self.printer.lookup_object('pause_resume', None)
++            if pause_resume is not None and not pause_resume.is_paused:
++                try:
++                    pause_resume.send_pause_command()
++                except Exception as exc:
++                    logging.warning("tool_crash: send_pause_command failed: %s", exc)
+         # either halt now or run/queue custom g-code if provided
+         if self.crash_gcode is None:
+             self.printer.invoke_shutdown(msg)

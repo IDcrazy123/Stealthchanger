@@ -82,9 +82,13 @@ class MacroAuditBatch2And3Tests(unittest.TestCase):
         self.assertNotIn("M109.9999", out_no_ext)
 
         p["toolhead"]["extruder"] = "extruder"
+        # B3: positive M109 without T= on an empty shuttle must soft-reject (never heat docked tool).
         out_with_ext = m109.render(printer=p, params={"S": 210, "D": 4}, rawparams="S210 D4")
-        self.assertIn("M109.9999 S210", out_with_ext)
-        self.assertNotIn("D4", out_with_ext)
+        self.assertIn("RESPOND TYPE=error", out_with_ext)
+        self.assertNotIn("M109.9999", out_with_ext)
+        # Turning off (S=0) remains allowed.
+        out_off = m109.render(printer=p, params={"S": 0}, rawparams="S0")
+        self.assertIn("M109.9999 S0", out_off)
 
     # --- MA-15 / MA-35: Prime lines filament sensor guard aborts safely ---
     def test_ma15_prime_lines_tool_aborts_when_filament_sensor_empty(self):
