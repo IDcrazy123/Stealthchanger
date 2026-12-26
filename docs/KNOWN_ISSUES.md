@@ -24,8 +24,8 @@
 ### `KI-009` — Nghiệm thu thực tế `PAUSE`/`RESUME` sau bản sửa `_RESUME_FINALIZE` (P1 - Pending HW test)
 - **Status:** Đã nạp bản sửa `749c1f1` + `MC-04`/`MC-05`/`MC-07` lên Pi (Mode A) và PASS unit/simulation test; chờ nghiệm thu `PAUSE`/`RESUME` có giám sát trên máy thật.
 
-### `KI-012` — AFC có thể yêu cầu chuyển động khi từ chối `RESUME` (P1 - Fixed local, BLOCKED Mode B)
-- **Status:** Đã có bản vá tùy chọn [`afc-stealthchanger-pause-resume.patch`](../config/scripts/patches/afc-stealthchanger-pause-resume.patch) cho AFC `790e74d` (VERIFIED offline). Chưa áp lên Pi; không bật Mode B cho đến khi áp patch và nghiệm thu theo [`docs/DEPLOYMENT.md#ki-012`](DEPLOYMENT.md#ki-012).
+### `KI-012` — AFC tự ý điều khiển chuyển động XYZ/Z-hop khi `PAUSE`/`RESUME` và `CHANGE_TOOL` (P1 - Fixed local, BLOCKED Mode B)
+- **Status:** Đã có cặp bản vá tùy chọn [`afc-stealthchanger-pause-resume.patch`](../config/scripts/patches/afc-stealthchanger-pause-resume.patch) (`extras/AFC_error.py`) và [`afc-stealthchanger-toolchange.patch`](../config/scripts/patches/afc-stealthchanger-toolchange.patch) (`extras/AFC.py`, đóng `MCB-01`/`MCB-04`) cùng bộ macro phòng vệ `MCB-02..07` cho AFC `790e74d` (`VERIFIED` offline + CI). Chưa áp lên Pi; không bật Mode B cho đến khi áp đủ patch và nghiệm thu theo [`docs/DEPLOYMENT.md#ki-012`](DEPLOYMENT.md#ki-012).
 
 ### `KI-013` — `PREP` và nút nhả Mode B chưa xét chuyển động ngoài job (P2 - Fixed local, Pending Mode B)
 - **Status:** Đã sửa guard trong `afc_welcome`, `_AFC_BTN_PRESS` và `_WGB_BTN_DISPATCH` (`MC-09`, VERIFIED qua `tests/test_afc.py` & `tests/test_multicolor_simulation.py`). Chưa thử khởi động Mode B trên máy thật.

@@ -1,0 +1,117 @@
+--- a/extras/AFC.py
++++ b/extras/AFC.py
+@@ -199,6 +199,7 @@
+         self.common_density_values  = list(self.common_density_values)
+         self.test_extrude_amt       = config.get('test_extrude_amt', 10)
+         self.temp_wait_tolerance    = config.getfloat("temp_wait_tolerance", 5.0)         # Temperature tolerance in degrees Celsius for wait commands like M109
++        self.stealthchanger         = config.getboolean("stealthchanger_pause_resume", False)
+ 
+         self.disable_weight_check   = config.getboolean("disable_weight_check", False) # Set to True to disable weight check when loading filament into lane/toolhead
+         self.disable_ooze_check     = config.getboolean("disable_ooze_check", True) # Disable ooze check for lanes being on the same extruder in M104/M109 commands
+@@ -2248,10 +2249,16 @@
+         self.function.check_absolute_mode("TOOL_UNLOAD")
+ 
+         # Perform Z-hop to avoid collisions during unloading.
+-        pos = self.gcode_move.last_position
+-        pos[2] += self.z_hop
+-        # toolhead wait is needed here as it will cause TTC for some if wait does not occur
+-        self.move_z_pos(pos[2], "Tool_Unload quick pull", wait_moves=True)
++        tc_swap_only = (
++            getattr(self, "stealthchanger", False)
++            and not force_unload
++            and getattr(cur_extruder, "tc_unit_obj", None) is not None
++        )
++        if not tc_swap_only:
++            pos = self.gcode_move.last_position
++            pos[2] += self.z_hop
++            # toolhead wait is needed here as it will cause TTC for some if wait does not occur
++            self.move_z_pos(pos[2], "Tool_Unload quick pull", wait_moves=True)
+ 
+         # Default to true
+         unload_toolhead = True
+@@ -2298,6 +2305,10 @@
+         if (self.current is not None
+             and unload_toolhead
+             and cur_lane is not None):
++            if tc_swap_only and self.z_hop:
++                pos = self.gcode_move.last_position
++                pos[2] += self.z_hop
++                self.move_z_pos(pos[2], "Tool_Unload quick pull", wait_moves=True)
+             self.current_state  = State.UNLOADING
+             self.current_loading = cur_lane.name
+             self.logger.info("Unloading {}".format(cur_lane.name))
+@@ -2800,8 +2811,14 @@
+ 
+             # If the requested lane is not the current lane, proceed with the tool change.
+             if cur_lane.name != self.current:
++                tc_managed = (
++                    getattr(self, "stealthchanger", False)
++                    and not infinite_runout
++                    and getattr(cur_lane.extruder_obj, "tc_unit_obj", None) is not None
++                )
+                 # Save the current toolhead position to allow restoration after the tool change.
+-                self.save_pos()
++                if not tc_managed:
++                    self.save_pos()
+                 # Set the in_toolchange flag to prevent overwriting the saved position during potential failures.
+                 self.in_toolchange = True
+ 
+@@ -2875,7 +2892,7 @@
+                 # Load the new lane and restore the toolhead position if successful.
+                 if (self.TOOL_LOAD(cur_lane, purge_length, set_start_time=False, gcmd=gcmd)
+                     and not self.error_state):
+-                    if restore_pos:
++                    if restore_pos and not tc_managed:
+                         self.restore_pos()
+                     total_time = self.afcDeltaTime.log_total_time("Total change time:")
+                     if self.afc_stats is not None:
+@@ -3119,10 +3136,18 @@
+                     self.logger.error("extruder not configured for T{}".format(toolnum))
+                     return
+             else:
+-                self.logger.error("extruder not configured for T{}".format(toolnum))
++                th_name = "extruder" if toolnum == 0 else f"extruder{toolnum}"
++                if getattr(self, "stealthchanger", False) and th_name in self.tools:
++                    extruder = self.tools[th_name]
++                else:
++                    self.logger.error("extruder not configured for T{}".format(toolnum))
++                    return
++        else:
++            if getattr(self, "stealthchanger", False) and curr_extruder is None and temp > 0:
++                self.logger.error("M104/M109 ignored: no active tool on shuttle; specify T=<tool>")
+                 return
+-        else:
+-            extruder = self.toolhead.get_extruder()
++            extruder = (curr_extruder if (getattr(self, "stealthchanger", False) and curr_extruder is not None)
++                        else self.toolhead.get_extruder())
+ 
+         pheaters = self.printer.lookup_object('heaters')
+         heater = extruder.get_heater()
+@@ -3135,7 +3160,15 @@
+ 
+         # Default: wait if needed
+         current_temp = heater.get_temp(self.reactor.monotonic())[0]
+-        should_wait = wait and abs(current_temp - temp) > self.temp_wait_tolerance
++        min_extrude = getattr(heater, "min_extrude_temp", 0.0) if getattr(self, "stealthchanger", False) else 0.0
++        below_min_extrude = (getattr(self, "stealthchanger", False)
++                             and temp >= min_extrude and current_temp < min_extrude)
++        if getattr(self, "stealthchanger", False) and wait and temp > 0:
++            if below_min_extrude or abs(current_temp - temp) > self.temp_wait_tolerance:
++                self._wait_for_temp_within_tolerance(heater, temp, self.temp_wait_tolerance * 2.0)
++            self.logger.debug("Done setting temp")
++            return
++        should_wait = wait and (below_min_extrude or abs(current_temp - temp) > self.temp_wait_tolerance)
+         pheaters.set_temperature(heater, temp, should_wait)
+         self.logger.debug("Done setting temp")
+ 
+@@ -3208,6 +3241,10 @@
+             return
+ 
+         min_temp = target_temp - (tolerance / 2)
++        if getattr(self, "stealthchanger", False):
++            min_extrude = getattr(heater, "min_extrude_temp", 0.0)
++            if target_temp >= min_extrude:
++                min_temp = max(min_temp, min_extrude)
+         max_temp = target_temp + (tolerance / 2)
+ 
+         reactor = self.printer.get_reactor()

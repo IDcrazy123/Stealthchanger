@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-26 — Giả lập & sửa dự phán 7 lỗi đa màu 5 đầu in × BoxTurtle AFC Mode B (`MCB-01`–`MCB-07`)
+
+- **Phát hiện & vá tầng Python AFC (`MCB-01`, `MCB-04`):** Tạo patch tùy chọn `config/scripts/patches/afc-stealthchanger-toolchange.patch` cho `extras/AFC.py` (`790e74d`) và bộ test AST `tests/check_afc_toolchange_patch.py` (tích hợp CI): tắt `save_pos`/`restore_pos` và Z-hop ngoài ý muốn khi đổi đầu vật lý KTC-Easy (`z_hop: 0`, `temp_wait_tolerance: 2.0` trong `AFC.cfg`), chặn `M109 S>0` đun `T0` trên dock khi shuttle rỗng, fallback tắt nhiệt `M104 T{n} S0` khi chưa map và kẹp sàn chờ `min_extrude_temp`.
+- **Phát hiện & vá tầng Macro vòng đời (`MCB-02`..`MCB-07`):** Bổ sung kiểm tra liên kết `lane{n} ↔ extruder{n}` đầu `PRINT_START` (`MCB-03`); tách helper hủy an toàn & tắt 5 hotend khi AFC báo lỗi giữa `PRINT_START`/`PRIME_LINES` (`MCB-02`); dùng `AFC_UNSELECT_TOOL` (`custom_unselect: UNSELECT_TOOL RESTORE_AXIS=`) và `_AFC_FINISH_CLEANUP` (`RESET_FAILURE`) để ngắt motor/buffer/Spoolman và cờ lỗi sau `PRINT_END`/`CANCEL_PRINT` (`MCB-05`); vá khe hở `5 °C` gần `min_extrude_temp` khi `RESUME` cho cả Mode A & B (`MCB-06`); hoãn báo hết sợi hậu-swap qua `_AFC_DEFERRED_RUNOUT` đến khi `AFC.CHANGE_TOOL` thoát để không kích nhầm `_TOOL_CRASH_SAFE_PAUSE` (`MCB-07`).
+- Mở rộng `tests/test_multicolor_simulation.py` lên `22` bài giả lập (`85/85` unittest PASS) và cập nhật `docs/MULTICOLOR_MACRO_RISK_ASSESSMENT.md`, `docs/DEPLOYMENT.md`, `docs/KNOWN_ISSUES.md`.
+
 ### 2026-12-26 — Kiến trúc AI Agent 3 lớp tối ưu suy luận Gemini (`ADR-009`)
 
 - **Lớp 1 (`AGENTS.md`):** Tái cấu trúc theo cơ chế **Adaptive Triage 3 tầng** (`Tier 1` Tra cứu nhanh, `Tier 2` Dev offline, `Tier 3` Production Gate) và quy tắc tách pha đọc/ghi song song tối ưu cho `Orchestrator` (`Neon`/`Carbon` + `Helium`), giữ gọn dưới ngưỡng ngân sách dòng.

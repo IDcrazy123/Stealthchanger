@@ -134,7 +134,13 @@ class MultiColorSim:
         self.shaper_calls: list[str] = []
         self.fail_next_unselect: bool = False
         self.fail_next_verify_tool: int | None = None
+        self.fail_next_afc_swap: int | None = None
+        self.fail_afc_after_physical_swap: bool = False
         self.heat_to_deadband_min: bool = False  # Simulate M109 exiting at S - D/2
+        self.afc_in_toolchange: bool = False
+        self.afc_temp_wait_tolerance: float = 5.0
+        self.afc_tool_map: dict[str, str] = {f"T{i}": f"lane{i}" for i in range(5)}
+        self.active_spool_id: int | None = None
 
         self.printer: AttrDict = self._build_initial_printer_state()
         self._load_user_configs()
@@ -280,16 +286,29 @@ class MultiColorSim:
                 "error_state": False,
                 "position_saved": False,
                 "bypass_state": False,
+                "current_load": "lane0",
             }
             for tn in range(5):
+                ext = "extruder" if tn == 0 else f"extruder{tn}"
                 p[f"AFC_stepper lane{tn}"] = {
+                    "extruder": ext,
+                    "buffer": f"BT_BUF_L{tn}",
                     "prep": True,
                     "load": True,
                     "tool_loaded": True,
                     "status": "Loaded",
+                    "spool_id": 100 + tn,
+                    "buffer_status": "Neutral",
+                    "stepper_enabled": tn == 0,
+                    "buffer_enabled": tn == 0,
+                    "synced_to_extruder": tn == 0,
                 }
-                ext = "extruder" if tn == 0 else f"extruder{tn}"
-                p[f"AFC_extruder {ext}"] = {"lane_loaded": f"lane{tn}"}
+                p[f"AFC_extruder {ext}"] = {
+                    "lane_loaded": f"lane{tn}",
+                    "tool_start_status": True,
+                    "custom_unselect": None,
+                }
+            self.active_spool_id = 100
         return to_attr(p)
 
     def _load_user_configs(self) -> None:
@@ -335,6 +354,12 @@ class MultiColorSim:
                     ):
                         if cfg.has_option(sec, hook):
                             self.tc_hooks[hook] = self.env.from_string(cfg.get(sec, hook))
+                elif sec == "AFC" and self.mode == "B":
+                    if cfg.has_option(sec, "temp_wait_tolerance"):
+                        self.afc_temp_wait_tolerance = cfg.getfloat(sec, "temp_wait_tolerance")
+                elif sec.startswith("AFC_extruder ") and self.mode == "B":
+                    if sec in self.printer and cfg.has_option(sec, "custom_unselect"):
+                        self.printer[sec]["custom_unselect"] = cfg.get(sec, "custom_unselect").strip()
 
         # Ensure Mainsail RESUME variables exist as they do in live Klipper
         resume_vars = self.printer.setdefault("gcode_macro RESUME", AttrDict())
@@ -372,6 +397,40 @@ class MultiColorSim:
         sensor = self._active_sensor(tn)
         if sensor is not None:
             sensor["filament_detected"] = detected
+        if self.mode == "B":
+            ext = "extruder" if tn == 0 else f"extruder{tn}"
+            if f"AFC_extruder {ext}" in self.printer:
+                self.printer[f"AFC_extruder {ext}"]["tool_start_status"] = detected
+
+    def _afc_activate_extruder(self, active_tn: int) -> None:
+        if self.mode != "B":
+            return
+        self.active_spool_id = None
+        self.printer.AFC.current_load = None
+        for tn in range(5):
+            st = self.printer[f"AFC_stepper lane{tn}"]
+            if tn != active_tn:
+                st["stepper_enabled"] = False
+                st["buffer_enabled"] = False
+                st["synced_to_extruder"] = False
+        if 0 <= active_tn < 5:
+            ext = "extruder" if active_tn == 0 else f"extruder{active_tn}"
+            lane_name = self.printer[f"AFC_extruder {ext}"].get("lane_loaded")
+            if lane_name and f"AFC_stepper {lane_name}" in self.printer:
+                st = self.printer[f"AFC_stepper {lane_name}"]
+                st["stepper_enabled"] = True
+                st["buffer_enabled"] = True
+                st["synced_to_extruder"] = True
+                self.active_spool_id = st["spool_id"]
+                self.printer.AFC.current_load = lane_name
+
+    def _afc_reset_failure(self) -> None:
+        if self.mode != "B":
+            return
+        self.printer.AFC.error_state = False
+        self.printer.AFC.position_saved = False
+        self.printer.AFC.current_state = "Idle"
+        self.afc_in_toolchange = False
 
     # --- Core G-code / Template Execution ---
     def _raise_error(self, msg: str) -> None:
@@ -402,12 +461,102 @@ class MultiColorSim:
                 continue
             self.run_line(line)
 
-    def run_line(self, line: str) -> None:
+    def run_line(self, line: str, _bypass_afc_wrap: bool = False) -> None:
         self.log.append(line)
         parts = line.split(None, 1)
         cmd = parts[0].upper()
         arg_str = parts[1] if len(parts) > 1 else ""
         params = parse_gcode_params(arg_str)
+
+        # Mode B: simulate AFC runtime command wrappers (T0..T4, PAUSE, RESUME, M104, M109, AFC_*)
+        if self.mode == "B" and not _bypass_afc_wrap:
+            if cmd in ("T0", "T1", "T2", "T3", "T4") and self.afc_tool_map.get(cmd):
+                target_tn = int(cmd[1:])
+                self.afc_in_toolchange = True
+                self.printer.AFC.current_state = "Tool Swap"
+                if self.fail_next_afc_swap == target_tn:
+                    self.fail_next_afc_swap = None
+                    if self.fail_afc_after_physical_swap:
+                        self._simulate_select_tool(target_tn)
+                        self.afc_in_toolchange = False
+                    self.printer.AFC.error_state = True
+                    self.printer.AFC.current_state = "Error"
+                    self.printer.AFC.position_saved = True
+                    st = self.printer[f"AFC_stepper lane{target_tn}"]
+                    st["status"] = "Error"
+                    st["stepper_enabled"] = False
+                    st["buffer_enabled"] = False
+                    self.run_line("PAUSE")
+                    return
+                self._simulate_select_tool(target_tn)
+                if self.printer.toolchanger.status == "ready":
+                    self._afc_activate_extruder(target_tn)
+                self.afc_in_toolchange = False
+                if not self.printer.AFC.error_state:
+                    self.printer.AFC.current_state = "Idle"
+                return
+            if cmd == "PAUSE":
+                if not self.printer.pause_resume.is_paused:
+                    if self.afc_in_toolchange:
+                        self.run_line("_TOOL_CRASH_SAFE_PAUSE", _bypass_afc_wrap=True)
+                        return
+                    self.run_line(line, _bypass_afc_wrap=True)
+                return
+            if cmd == "RESUME":
+                if not self.printer.pause_resume.is_paused:
+                    return
+                if self.afc_in_toolchange or self.printer.AFC.current_state not in ("Idle", "Error"):
+                    self.responses.append(("info", "RESUME refused: inspect AFC operation first."))
+                    return
+                before_cnt = int(self.printer["gcode_macro BT_AFC_STATUS"].get("resume_count", 0))
+                self.run_line(line, _bypass_afc_wrap=True)
+                after_cnt = int(self.printer["gcode_macro BT_AFC_STATUS"].get("resume_count", 0))
+                if (
+                    not self.printer.pause_resume.is_paused
+                    and not self.afc_in_toolchange
+                    and after_cnt == before_cnt + 1
+                ):
+                    self._afc_reset_failure()
+                return
+            if cmd in ("M104", "M109"):
+                wait = cmd == "M109"
+                s = float(params.get("S", 0.0))
+                if "T" in params:
+                    tmap = f"T{int(params['T'])}"
+                    lane_name = self.afc_tool_map.get(tmap)
+                    if not lane_name:
+                        # Stock AFC drops M104/M109 T<n> when map lookup returns None
+                        self.responses.append(("error", f"extruder not configured for {tmap}"))
+                        return
+                    ext = self.printer[f"AFC_stepper {lane_name}"]["extruder"]
+                else:
+                    ext = self.printer.toolhead.extruder or "extruder"
+                self._set_extruder_temp(ext, s, reach_now=False)
+                if wait and s > 0:
+                    cur_t = float(self.printer[ext]["temperature"])
+                    if abs(cur_t - s) > self.afc_temp_wait_tolerance:
+                        if self.heat_to_deadband_min:
+                            self.printer[ext]["temperature"] = s - self.afc_temp_wait_tolerance
+                        else:
+                            self.printer[ext]["temperature"] = s
+                        self._update_can_extrude(ext)
+                return
+            if cmd == "AFC_UNSELECT_TOOL":
+                cur_tn = int(self.printer.toolchanger.tool_number)
+                self.printer.AFC.current_state = "Tool Dock"
+                if cur_tn >= 0:
+                    ext = "extruder" if cur_tn == 0 else f"extruder{cur_tn}"
+                    custom_unsel = self.printer[f"AFC_extruder {ext}"].get("custom_unselect")
+                    if custom_unsel:
+                        self.run_line(custom_unsel, _bypass_afc_wrap=True)
+                    else:
+                        self.run_line("UNSELECT_TOOL", _bypass_afc_wrap=True)
+                self._afc_activate_extruder(-1)
+                self.printer.AFC.current_state = "Idle"
+                return
+            if cmd == "RESET_FAILURE":
+                self._afc_reset_failure()
+                return
 
         # User-defined macros first (except builtins we intercept explicitly)
         if cmd in self.macros and cmd not in (
@@ -1043,6 +1192,193 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim.printer.toolhead.estimated_print_time = 200.0
         sim.run_line("_WGB_BTN_DISPATCH LANE=1 EDGE=DOWN")
         self.assertEqual(sim.printer["gcode_macro _WGB_BTN_DISPATCH"]["afc_down"][1], 0.0)
+
+    # --- Mode B + BoxTurtle AFC Multi-Color Predictive Risk Suite (MCB-02 .. MCB-07) ---
+
+    def test_mcb02_afc_fault_during_prime_lines_aborts_startup_and_shuts_off_heaters(self) -> None:
+        """MCB-02 (P0): AFC fault during PRIME_LINES T1 swap must abort startup, turn off heaters, and reset state."""
+        for after_physical in (False, True):
+            with self.subTest(after_physical_swap=after_physical):
+                sim = MultiColorSim(mode="B")
+                sim.fail_next_afc_swap = 1
+                sim.fail_afc_after_physical_swap = after_physical
+                with self.assertRaises(KlipperCommandError):
+                    sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2))
+                self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
+                self.assertFalse(sim.printer.pause_resume.is_paused)
+                self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+                for tn in range(5):
+                    ext = "extruder" if tn == 0 else f"extruder{tn}"
+                    self.assertEqual(sim.printer[ext]["target"], 0.0)
+                self.assertFalse(sim.printer.AFC.error_state)
+
+    def test_mcb03_print_start_rejects_desynced_or_unloaded_afc_lane_before_homing(self) -> None:
+        """MCB-03 (P1): PRINT_START in Mode B must reject when EBB sensor is True but AFC lane binding is missing."""
+        sim = MultiColorSim(mode="B")
+        # EBB2 switch has a broken tail (True), but AFC_extruder extruder2 has lane_loaded=None
+        sim.printer["AFC_extruder extruder2"]["lane_loaded"] = None
+        sim.printer["AFC_stepper lane2"]["tool_loaded"] = False
+        with self.assertRaises(KlipperCommandError):
+            sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
+
+        # When AFC.bypass_state is explicitly True, manual bypass print is still allowed
+        sim_bypass = MultiColorSim(mode="B")
+        sim_bypass.printer.AFC.bypass_state = True
+        sim_bypass.printer["AFC_extruder extruder2"]["lane_loaded"] = None
+        sim_bypass.printer["AFC_stepper lane2"]["tool_loaded"] = False
+        sim_bypass.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        self.assertEqual(sim_bypass.printer["gcode_macro _PRINT_STATE"]["state"], "printing")
+
+    def test_mcb04_mode_b_heater_shutdown_and_low_temp_prime_resist_afc_m104_m109_hijack(self) -> None:
+        """MCB-04 (P1): Mode B shuts off heaters even if AFC map is cleared and clamps 172C prime >= 170C."""
+        # Part A: Low-temp 172C print starting from 168C must NOT cold-extrude in PRIME_LINES
+        sim = MultiColorSim(mode="B")
+        sim._set_extruder_temp("extruder", 168.0, reach_now=True)
+        sim.printer.extruder.can_extrude = False
+        sim.heat_to_deadband_min = True
+        sim.start_5color_print(initial_tool=0, temp=172, bed_temp=60, used_tools=(0,))
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "printing")
+        self.assertGreaterEqual(sim.printer.extruder.temperature, 170.0)
+
+        # Part B: Even if AFC map for T0..T4 was cleared/unmapped, PRINT_END still turns off all 5 hotends
+        sim.afc_tool_map.clear()
+        sim.run_line("PRINT_END")
+        for tn in range(5):
+            ext = "extruder" if tn == 0 else f"extruder{tn}"
+            self.assertEqual(sim.printer[ext]["target"], 0.0)
+
+    def test_mcb05_mode_b_print_end_and_cancel_deactivate_lanes_spool_and_afc_error(self) -> None:
+        """MCB-05 (P1): PRINT_END deactivates AFC steppers/buffers/Spoolman; CANCEL_PRINT clears AFC error state."""
+        sim = MultiColorSim(mode="B")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2, 4))
+        self.assertTrue(sim.printer["AFC_stepper lane2"]["stepper_enabled"])
+        self.assertTrue(sim.printer["AFC_stepper lane2"]["buffer_enabled"])
+        self.assertEqual(sim.active_spool_id, 102)
+
+        sim.run_line("PRINT_END")
+        self.assertEqual(sim.printer.toolchanger.tool_number, -1)
+        self.assertIsNone(sim.active_spool_id)
+        for tn in range(5):
+            st = sim.printer[f"AFC_stepper lane{tn}"]
+            self.assertFalse(st["stepper_enabled"], f"lane{tn} stepper stayed energized after PRINT_END")
+            self.assertFalse(st["buffer_enabled"], f"lane{tn} buffer stayed armed after PRINT_END")
+            self.assertFalse(st["synced_to_extruder"], f"lane{tn} stayed synced after PRINT_END")
+            # Filament remains marked loaded in toolhead for the next print
+            self.assertTrue(st["tool_loaded"])
+
+        # Part B: CANCEL_PRINT after an AFC error pause clears AFC.error_state / position_saved / in_toolchange
+        sim2 = MultiColorSim(mode="B")
+        sim2.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim2.printer.AFC.error_state = True
+        sim2.printer.AFC.position_saved = True
+        sim2.printer.AFC.current_state = "Error"
+        sim2.run_line("PAUSE")
+        sim2.run_line("CANCEL_PRINT")
+        self.assertFalse(sim2.printer.AFC.error_state)
+        self.assertFalse(sim2.printer.AFC.position_saved)
+        self.assertEqual(sim2.printer.AFC.current_state, "Idle")
+
+    def test_mcb06_resume_restores_low_temp_print_when_cooled_just_below_min_extrude(self) -> None:
+        """MCB-06 (P2): Print at 173C cooled to 169C (<170C min_extrude, delta 4C < 5C) still reheats on RESUME."""
+        for mode in ("A", "B"):
+            with self.subTest(mode=mode):
+                sim = MultiColorSim(mode=mode)
+                sim.start_5color_print(initial_tool=1, temp=173, bed_temp=60, used_tools=(0, 1))
+                sim.run_line("PAUSE")
+                # Temperature drifts/drops 4C to 169C (below 170C min_extrude_temp!)
+                sim._set_extruder_temp("extruder1", 169.0, reach_now=True)
+                self.assertFalse(sim.printer.extruder1.can_extrude)
+                sim.run_line("RESUME")
+                self.assertFalse(sim.printer.pause_resume.is_paused)
+                self.assertEqual(sim.printer.extruder1.target, 173.0)
+                self.assertGreaterEqual(sim.printer.extruder1.temperature, 170.0)
+                self.assertTrue(sim.printer.extruder1.can_extrude)
+
+    def test_mcb07_mode_b_empty_tool_on_swap_pauses_cleanly_without_false_tool_crash(self) -> None:
+        """MCB-07 (P1): Swapping to an empty tool in Mode B pauses as normal runout, NOT _TOOL_CRASH_SAFE_PAUSE."""
+        sim = MultiColorSim(mode="B")
+        sim.start_5color_print(initial_tool=0, temp=250, bed_temp=100, used_tools=(0, 2))
+
+        # T2 runs out / slips out while docked
+        sim.set_filament(2, False)
+        sim.run_line("M104 T2 S250")
+        sim.run_line("T2")
+        # Either via post-swap delayed_gcode or the immediately following M109, print pauses cleanly
+        if "_AFC_POST_SWAP_RUNOUT_CHECK" in sim.delayed_timers:
+            sim.trigger_delayed_gcode("_AFC_POST_SWAP_RUNOUT_CHECK")
+        else:
+            sim.run_line("M109 T2 S250")
+
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], 2)
+        # Must NOT have triggered _TOOL_CRASH_SAFE_PAUSE (_TOOL_RECOVERY must stay 0, hotend kept hot & parked!)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+        self.assertEqual(sim.printer.extruder2.target, 250.0)
+        self.assertEqual(sim._tool_pos_tuple(), (180.0, 120.0, 30.0))
+
+    def test_full_5color_lifecycle_mode_b_afc_invariants(self) -> None:
+        """End-to-end 5-color Mode B + BoxTurtle AFC lifecycle: swaps, buffer/spool sync, runout recovery, teardown."""
+        sim = MultiColorSim(mode="B")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2, 3, 4))
+
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "printing")
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        self.assertEqual(sim.active_spool_id, 102)
+        self.assertTrue(sim.printer["AFC_stepper lane2"]["stepper_enabled"])
+        self.assertTrue(sim.printer["AFC_stepper lane2"]["buffer_enabled"])
+
+        # Cycle across all 5 tools/lanes: verify exclusive lane/buffer/spoolman activation and Y=120 dock exit
+        for tn in (0, 4, 1, 3, 2):
+            sim.run_line(f"M104 T{tn} S250")
+            sim.run_line(f"T{tn}")
+            # MCB-01 invariant: after T{tn}, shuttle sits safely at params_safe_y (Y=120), NOT dragged back over part
+            self.assertEqual(sim.printer.toolhead.position["y"], 120.0)
+            sim.run_line(f"M109 T{tn} S250")
+            sim.run_line("G1 X160 Y160 E3.0 F3000")
+            self.assertEqual(sim.active_spool_id, 100 + tn)
+            for other in range(5):
+                st = sim.printer[f"AFC_stepper lane{other}"]
+                self.assertEqual(st["stepper_enabled"], other == tn)
+                self.assertEqual(st["buffer_enabled"], other == tn)
+
+        # Simulate AFC runout pause on T2 -> operator reloads T2 -> RESUME clears AFC error & increments resume_count
+        sim.printer.AFC.error_state = True
+        sim.printer.AFC.position_saved = True
+        sim.printer.AFC.current_state = "Error"
+        sim.set_filament(2, False)
+        sim.run_line("PAUSE")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        # RESUME while T2 still empty is refused and keeps AFC error_state latched
+        sim.run_line("RESUME")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertTrue(sim.printer.AFC.error_state)
+
+        # Reload T2 and RESUME -> succeeds, clears AFC.error_state, increments BT_AFC_STATUS.resume_count
+        sim.set_filament(2, True)
+        sim.run_line("RESUME")
+        self.assertFalse(sim.printer.pause_resume.is_paused)
+        self.assertFalse(sim.printer.AFC.error_state)
+        self.assertEqual(sim.printer["gcode_macro BT_AFC_STATUS"]["resume_count"], 1)
+
+        # Accidental BoxTurtle eject button press during active Mode B print soft-rejects
+        sim.responses.clear()
+        sim.run_line("_AFC_BTN_PRESS LANE=0")
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+        self.assertEqual(sim.printer.toolchanger.status, "ready")
+
+        # Complete print -> all 5 heaters, part fans, extruder steppers, AFC steppers/buffers, and Spoolman cleared
+        sim.run_line("PRINT_END")
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
+        self.assertEqual(sim.printer.toolchanger.tool_number, -1)
+        self.assertIsNone(sim.active_spool_id)
+        for tn in range(5):
+            ext = "extruder" if tn == 0 else f"extruder{tn}"
+            self.assertEqual(sim.printer[ext]["target"], 0.0)
+            self.assertFalse(sim.printer[ext]["enabled"])
+            self.assertFalse(sim.printer[f"AFC_stepper lane{tn}"]["stepper_enabled"])
+            self.assertFalse(sim.printer[f"AFC_stepper lane{tn}"]["buffer_enabled"])
 
 
 if __name__ == "__main__":

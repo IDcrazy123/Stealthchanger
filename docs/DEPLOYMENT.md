@@ -14,9 +14,10 @@ Dùng đúng AFC-Klipper-Add-On commit `790e74d4567e351c1716b7f1f723348e22287546
 python tests/validate_repo.py
 python -m unittest discover -s tests -v
 python tests/check_afc_patch.py /path/to/AFC-Klipper-Add-On/extras/AFC_error.py -v
+python tests/check_afc_toolchange_patch.py /path/to/AFC-Klipper-Add-On/extras/AFC.py -v
 ```
 
-Script cuối kiểm SHA-256, git apply --check, áp thử rồi đảo patch trong thư mục tạm, so từng byte và chạy các handler cô lập trên mock. SHA khác thì dừng và đánh giá lại phiên bản. CI lấy riêng file upstream theo commit cố định. Không cần kết nối máy in.
+Hai script cuối kiểm SHA-256, `git apply --check`, áp thử rồi đảo patch trong thư mục tạm, so từng byte và chạy các handler cô lập trên mock (`afc-stealthchanger-pause-resume.patch` trên `extras/AFC_error.py` cho `KI-012` và `afc-stealthchanger-toolchange.patch` trên `extras/AFC.py` cho `MCB-01`/`MCB-04`). SHA khác thì dừng và đánh giá lại phiên bản. CI lấy riêng file upstream theo commit cố định `790e74d`. Không cần kết nối máy in.
 
 ### Triển khai sau phê duyệt riêng
 
