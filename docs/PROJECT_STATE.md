@@ -3,7 +3,7 @@
 > **Quy tắc bắt buộc:** Tệp này là **ảnh chụp trạng thái hiện tại (Current-State Snapshot)** — giữ gọn **≤ 120 dòng / ≤ 16 KB** (kiểm soát tự động bởi `tests/validate_repo.py`). Chỉ giữ tối đa 5–7 mốc gần nhất trong `Recent Highlights`; các mốc cũ hơn chuyển sang [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md).
 
 - **Last Updated:** 2026-12-26 21:05 +07:00
-- **Current Stable Version:** `origin/main` (`a43f9c6`, gồm `ADR-008`, `ADR-009` và `MCB-01`–`MCB-07`); local `fix/voron-audit-000576` xử lý 13 mục kiểm toán `Voron-Audit-000576`. Production `voron-local` chạy `d8334b1` (Mode A active).
+- **Current Stable Version:** `origin/main` (tích hợp `ADR-008`, `ADR-009`, `MCB-01`–`MCB-07` và `KI-016` / `Voron-Audit-000576`). Production `voron-local` chạy `d8334b1` (Mode A active).
 - **Active Project Goal:** Vận hành ổn định 5-toolhead StealthChanger (Mode A) và hoàn thiện tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** (Mode B — đang chờ đủ ống PTFE).
 - **Deployed Stack (`voron-local`, `192.168.1.43`, `VERIFIED`):**
   - Klipper `v0.14.0-17` | Moonraker `v0.11.0-11` | KTC-Easy `v0.0.0-258` | Cartographer `1.11.0` (FW `6.1.0`) | Axiscope `v1.1-35` | ShakeTune `v6.0.0` | Spoolman `v0.27.1` (`127.0.0.1:7912`, `voron-spool.service` đã tắt) | AFC `v1.3.0-8` (`790e74d`, đã cài, **chưa nạp** trong Mode A).
