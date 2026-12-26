@@ -101,3 +101,15 @@ Bản vá thuộc repository này, không chỉnh symlink. Mỗi lần đổi AF
   2. Bổ sung kiểm tra `check_doc_budgets()` vào `tests/validate_repo.py` (chạy cả local và GitHub Actions CI) với ngưỡng cứng: `AGENTS.md` ≤ 180 dòng / 20 KB, `PROJECT_STATE.md` ≤ 120 dòng / 16 KB, `KNOWN_ISSUES.md` ≤ 120 dòng / 16 KB, `CHANGELOG.md` ≤ 160 dòng / 20 KB.
 - **Reason:** Bảo toàn 100% lịch sử kỹ thuật trong Git/`docs/archive/` mà vẫn giữ ngữ cảnh khởi động của mọi AI Agent cố định, nhẹ và ổn định sau hàng trăm phiên làm việc.
 - **Status:** `ACCEPTED (VERIFIED)`
+
+---
+
+### `ADR-009` — Kiến trúc AI Agent 3 Lớp Tối ưu cho Gemini & Progressive Disclosure (`.agents/skills/`)
+- **Date:** `2026-12-26`
+- **Context:** `AGENTS.md` đã được Antigravity nạp tự động (`always_on`) vào mỗi lượt suy luận, nên việc dán mẫu prompt dài đầu phiên vừa trùng lặp token, vừa áp quy trình 9 bước cứng nhắc cho cả câu hỏi tra cứu nhỏ, trong khi thiếu sổ tay kỹ thuật nạp theo ngữ cảnh (như tra cứu cảm biến kép Mode A/B hay phân biệt `install.sh` với `update.sh`).
+- **Selected Solution:**
+  1. **Lớp 1 (`AGENTS.md`):** Bổ sung cơ chế **Adaptive Triage 3 tầng** (`Tier 1` Read-Only Fast Path, `Tier 2` Offline Dev, `Tier 3` Production Gate) và quy tắc gom lô tool song song tách pha Recon / Act tối ưu cho `Orchestrator` (`Neon`/`Carbon` Planner + `Helium` Executor).
+  2. **Lớp 2 (`.agents/skills/`):** Triển khai 3 Workspace Skills nạp theo ngữ cảnh (`editing-klipper-macros`, `deploying-to-voron`, `closing-session-handoff`) kèm kiểm tra tự động `check_agent_skills()` trong `tests/validate_repo.py`.
+  3. **Lớp 3 (`docs/AI_AGENT_PROMPTS.md`):** Bộ khung prompt ngắn hướng mục tiêu và ma trận chọn Model/Thinking Level cho người vận hành.
+- **Reason:** Giữ context nền tối thiểu, cho phép người vận hành ra lệnh tự nhiên 1–3 dòng nhưng vẫn siết chặt kỷ luật an toàn phần cứng khi chạm vào `.cfg` hoặc `voron-local`.
+- **Status:** `ACCEPTED (VERIFIED)`

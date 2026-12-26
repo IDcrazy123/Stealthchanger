@@ -2,8 +2,8 @@
 
 > **Quy tắc bắt buộc:** Tệp này là **ảnh chụp trạng thái hiện tại (Current-State Snapshot)** — giữ gọn **≤ 120 dòng / ≤ 16 KB** (kiểm soát tự động bởi `tests/validate_repo.py`). Chỉ giữ tối đa 5–7 mốc gần nhất trong `Recent Highlights`; các mốc cũ hơn chuyển sang [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md).
 
-- **Last Updated:** 2026-12-25 22:15 +07:00
-- **Current Stable Version:** `main` tại `d8334b1` (đồng bộ local, `origin/main` và `voron-local` — Mode A active, đã đóng 9/9 `MC-01`–`MC-09` + `OBS-01`/`OBS-02` và cập nhật Z offset Đợt 3).
+- **Last Updated:** 2026-12-26 15:50 +07:00
+- **Current Stable Version:** Production `voron-local` ở `main` (`d8334b1`, Mode A active); local phát triển trên `feature/gemini-agent-architecture` (nối tiếp `ADR-008` `f7c9f65` + kiến trúc AI Agent 3 lớp `ADR-009`).
 - **Active Project Goal:** Vận hành ổn định 5-toolhead StealthChanger (Mode A) và hoàn thiện tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** (Mode B — đang chờ đủ ống PTFE).
 - **Deployed Stack (`voron-local`, `192.168.1.43`, `VERIFIED`):**
   - Klipper `v0.14.0-17` | Moonraker `v0.11.0-11` | KTC-Easy `v0.0.0-258` | Cartographer `1.11.0` (FW `6.1.0`) | Axiscope `v1.1-35` | ShakeTune `v6.0.0` | Spoolman `v0.27.1` (`127.0.0.1:7912`, `voron-spool.service` đã tắt) | AFC `v1.3.0-8` (`790e74d`, đã cài, **chưa nạp** trong Mode A).
@@ -18,6 +18,7 @@
 
 ## Recent Highlights (7 ngày gần nhất — lịch sử cũ xem [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md))
 
+- [x] **2026-12-26 — Tối ưu kiến trúc AI Agent 3 lớp cho Gemini (`ADR-009`):** Tái cấu trúc [`AGENTS.md`](../AGENTS.md) với phân tầng `Tier 1–3` & batching cho `Orchestrator`, tạo 3 Workspace Skills trong `.agents/skills/`, bổ sung [`docs/AI_AGENT_PROMPTS.md`](AI_AGENT_PROMPTS.md) và kiểm tra tự động `check_agent_skills()` trong `tests/validate_repo.py` (`7/7 PASS`).
 - [x] **2026-12-25 — Giả lập & đóng toàn bộ rủi ro in nhiều màu (`MC-01`–`MC-09`, `OBS-01`/`OBS-02`):** Xây dựng bộ giả lập stateful `tests/test_multicolor_simulation.py` (`15/15 PASS`, tổng `75/75 PASS`) và báo cáo [`docs/MULTICOLOR_MACRO_RISK_ASSESSMENT.md`](MULTICOLOR_MACRO_RISK_ASSESSMENT.md); triển khai Mode A qua `57bb876` và `45201e5` (CI `51789559079` PASS, backup `config-install-20261225-200650-XNfsRQ`, Klipper `ready`, `0 warnings`).
 - [x] **2026-12-25 — Nghiệm thu 2 bản in test 2 màu liên tiếp phủ đủ `T0`–`T4`:** `Dia_ABS_2m37s.gcode` (`T1`+`T2`) và `Dia_PETG_2m31s.gcode` (`T3`+`T4`) hoàn tất `0` lỗi Klipper/CAN trên `57bb876`.
 - [x] **2026-12-25 — Đo lặp 13 lần PF2 Z offset (3 đợt) & cập nhật `SAVE_CONFIG`:** Đợt 3 (5 lần có `CARTOGRAPHER_TOUCH_HOME` trước mỗi lần) giảm spread gần 2 lần xuống `0.0158–0.0198 mm`; đã backup và lưu trung bình Đợt 3 vào `SAVE_CONFIG` trên `voron-local` (`ready`, `0 warnings`), đồng bộ `docs/TOOLCHANGER.md` (`d8334b1`).

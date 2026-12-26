@@ -155,11 +155,15 @@ def check_secrets() -> list[str]:
 # Hot / growing Markdown documentation budgets (max_lines, max_kb, archive_hint)
 # Keeps AI Agent startup context bounded long-term; rotate older history into docs/archive/.
 DOC_BUDGETS = {
-    "AGENTS.md": (180, 20, "Keep rules concise; move deep specs into docs/"),
+    "AGENTS.md": (180, 20, "Keep rules concise; move deep specs into docs/ or .agents/skills/"),
     "docs/PROJECT_STATE.md": (120, 16, "Move older completed tasks into docs/archive/SESSION_LOG-YYYY-MM.md"),
     "docs/KNOWN_ISSUES.md": (120, 16, "Move RESOLVED issues into docs/archive/RESOLVED_ISSUES.md"),
     "CHANGELOG.md": (160, 20, "Rotate older changelog sections into docs/archive/CHANGELOG-YYYY-MM.md"),
 }
+
+SKILL_MAX_LINES = 160
+SKILL_MAX_KB = 12
+SKILL_NAME_RE = re.compile(r"^[a-z0-9-]+$")
 
 
 def check_doc_budgets() -> list[str]:
@@ -180,6 +184,57 @@ def check_doc_budgets() -> list[str]:
     return errors
 
 
+def check_agent_skills() -> list[str]:
+    errors = []
+    skills_root = REPO_ROOT / ".agents" / "skills"
+    if not skills_root.is_dir():
+        errors.append("Missing workspace skills directory: .agents/skills")
+        return errors
+    skill_dirs = [p for p in sorted(skills_root.iterdir()) if p.is_dir()]
+    if not skill_dirs:
+        errors.append("No workspace skills found in .agents/skills")
+        return errors
+    for skill_dir in skill_dirs:
+        skill_md = skill_dir / "SKILL.md"
+        rel = skill_md.relative_to(REPO_ROOT)
+        if not skill_md.is_file():
+            errors.append(f"Missing SKILL.md in {skill_dir.relative_to(REPO_ROOT)}")
+            continue
+        raw = skill_md.read_bytes()
+        text = raw.decode("utf-8-sig")
+        lines = text.splitlines()
+        size_kb = len(raw) / 1024.0
+        if len(lines) > SKILL_MAX_LINES or size_kb > SKILL_MAX_KB:
+            errors.append(
+                f"Skill budget exceeded for {rel}: {len(lines)} lines / {size_kb:.1f} KB "
+                f"(limit: {SKILL_MAX_LINES} lines / {SKILL_MAX_KB} KB)."
+            )
+        fm_match = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.DOTALL)
+        if not fm_match:
+            errors.append(f"Missing YAML frontmatter block in {rel}")
+            continue
+        fm_block = fm_match.group(1)
+        if len(fm_block) > 1024:
+            errors.append(f"Frontmatter exceeds 1024 chars in {rel} ({len(fm_block)} chars)")
+        fields = {}
+        for fm_line in fm_block.splitlines():
+            if ":" in fm_line and not fm_line.startswith((" ", "\t")):
+                k, v = fm_line.split(":", 1)
+                fields[k.strip()] = v.strip().strip("\"'")
+        name = fields.get("name", "")
+        desc = fields.get("description", "")
+        if not name or not SKILL_NAME_RE.match(name) or name != skill_dir.name:
+            errors.append(
+                f"Invalid skill frontmatter name '{name}' in {rel} "
+                f"(must match directory '{skill_dir.name}' using [a-z0-9-]+)"
+            )
+        if not desc.startswith("Use when "):
+            errors.append(
+                f"Skill description in {rel} must start with 'Use when ' for progressive discovery"
+            )
+    return errors
+
+
 def main() -> int:
     checks = [
         ("Python syntax", check_python_syntax),
@@ -188,6 +243,7 @@ def main() -> int:
         ("Duplicate sections (per file)", check_duplicate_sections_in_same_file),
         ("Secret & CAN UUID scan", check_secrets),
         ("Doc size & line budgets", check_doc_budgets),
+        ("Workspace agent skills", check_agent_skills),
     ]
     all_errors = []
     for name, fn in checks:

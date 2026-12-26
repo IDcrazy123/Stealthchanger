@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-26 — Kiến trúc AI Agent 3 lớp tối ưu suy luận Gemini (`ADR-009`)
+
+- **Lớp 1 (`AGENTS.md`):** Tái cấu trúc theo cơ chế **Adaptive Triage 3 tầng** (`Tier 1` Tra cứu nhanh, `Tier 2` Dev offline, `Tier 3` Production Gate) và quy tắc tách pha đọc/ghi song song tối ưu cho `Orchestrator` (`Neon`/`Carbon` + `Helium`), giữ gọn dưới ngưỡng ngân sách dòng.
+- **Lớp 2 (`.agents/skills/`):** Xây dựng 3 Workspace Skills tự kích hoạt theo ngữ cảnh (`editing-klipper-macros`, `deploying-to-voron`, `closing-session-handoff`), kiểm chứng RED/GREEN bằng subagent và bổ sung mục kiểm tra thứ 7 (`Workspace agent skills`) vào `tests/validate_repo.py`.
+- **Lớp 3 (`docs/AI_AGENT_PROMPTS.md`):** Biên soạn sổ tay 6 mẫu prompt ngắn hướng mục tiêu và ma trận chọn Model/Thinking Level cho dự án StealthChanger; cập nhật `docs/INDEX.md` và `docs/DECISIONS.md` (`ADR-009`).
+
 ### 2026-12-25 — Chuẩn hóa vòng đời tài liệu 3 tầng & khóa ngân sách kích thước (`ADR-008`)
 
 - Tách lưu trữ lạnh vào `docs/archive/` (`SESSION_LOG-2026-12.md`, `RESOLVED_ISSUES.md`, `CHANGELOG-2026-12-22-24.md`) và thu gọn các hot doc (`PROJECT_STATE.md`, `KNOWN_ISSUES.md`, `CHANGELOG.md`) để chống phình ngữ cảnh AI dài hạn.
