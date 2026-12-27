@@ -12,7 +12,7 @@ def paused_printer(n=4):
         "toolchanger": dict(tool_number=n, detected_tool_number=n,
                             status="ready", tool_numbers=[n], tool_names=["tool"]),
         "tool": dict(extruder=ext),
-        ext: dict(can_extrude=True, target=235),
+        ext: dict(can_extrude=True, target=235, temperature=235),
         "toolhead": dict(extruder=ext, homed_axes="xyz"),
         "pause_resume": dict(is_paused=True),
         "print_stats": dict(state="paused"),
@@ -90,9 +90,11 @@ class PauseResumeTests(unittest.TestCase):
         ]:
             with self.subTest(field=field):
                 p = paused_printer()
+                p["extruder4"].update(can_extrude=False, target=0, temperature=25)
                 before = render("_RESUME_AFTER_TOOL_CHECK", p)
                 self.assertIn("M109 S235", before)
                 self.assertNotIn("VARIABLE=idle_state", before)
+                p["extruder4"].update(can_extrude=True, target=235, temperature=235)
                 p[key][field] = value
                 final = render("_RESUME_FINALIZE", p)
                 self.assertIn("RESPOND TYPE=error", final)
