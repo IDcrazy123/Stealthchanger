@@ -3,7 +3,7 @@
 > **Quy tắc bắt buộc:** Tệp này là **ảnh chụp trạng thái hiện tại (Current-State Snapshot)** — giữ gọn **≤ 120 dòng / ≤ 16 KB** (kiểm soát tự động bởi `tests/validate_repo.py`). Chỉ giữ tối đa 5–7 mốc gần nhất trong `Recent Highlights`; các mốc cũ hơn chuyển sang [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md).
 
 - **Last Updated:** 2026-12-27 09:20 +07:00
-- **Current Stable Version:** `origin/main` & production `voron-local` (Mode A active) chạy `938de35`/`9647182` (backup `config-install-20261227-074828-GVFxLN`; cần **full `klipper.service` restart** sau bản in `000577` để nạp `tool_crash.py` mới trong bộ nhớ — `D1`). Nhánh local `fix/voron-audit-000577-r1-r5` vá `D2`, `R1`–`R5`, `E2`.
+- **Current Stable Version:** `origin/main` (tích hợp `KI-016`, `N1`–`N6`, `D1`/`D2`, `R1`–`R5`, `E2`). Production `voron-local` (Mode A active) chạy `938de35` (backup `config-install-20261227-074828-GVFxLN`; chờ deploy & **full `klipper.service` restart** sau bản in `000577` để nạp `tool_crash.py` mới trong bộ nhớ — `D1`).
 - **Active Project Goal:** Vận hành ổn định 5-toolhead StealthChanger (Mode A) và hoàn thiện tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** (Mode B — đang chờ đủ ống PTFE).
 - **Deployed Stack (`voron-local`, `192.168.1.43`, `VERIFIED`):**
   - Klipper `v0.14.0-17` | Moonraker `v0.11.0-11` | KTC-Easy `v0.0.0-258` | Cartographer `1.11.0` (FW `6.1.0`) | Axiscope `v1.1-35` | ShakeTune `v6.0.0` | Spoolman `v0.27.1` (`127.0.0.1:7912`, `voron-spool.service` đã tắt) | AFC `v1.3.0-8` (`790e74d`, đã cài, **chưa nạp** trong Mode A).
