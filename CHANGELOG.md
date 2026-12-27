@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-27 — Sửa lỗi giả lập `.cfg`-only `Voron-Audit-CM4-9054594` (`CM4-01`, `CM4-02`, `CM4-04`–`CM4-06`, `C2`)
+
+- **Nhiệt & phục hồi (`CM4-01`, `CM4-02`, `CM4-04`):** `_RESUME_AFTER_TOOL_CHECK` tôn trọng cờ `restore=False` của `PAUSE RESTORE=0` (không tự gia nhiệt lại khi đầu nguội/đích `0 °C`); `M109` truyền `PENDING_TEMP` sang `_TOOL_CRASH_SAFE_PAUSE` để giữ đích đang chờ khi mất tín hiệu đầu; `_RESUME_FINALIZE` siết cả biên trên `+5 °C` cho `cur_target` và `cur_temp`.
+- **Giám sát KTC & đổi đầu (`CM4-05`, `CM4-06`, `C2`):** Thêm `[delayed_gcode _PRINT_TOOL_GUARD]` (`2 s`) tự dừng an toàn nếu KTC mất đầu/về `uninitialized` sau lỗi khi đang in (dừng ở `PAUSE`/`_TOOL_CRASH_SAFE_PAUSE`/`PRINT_END`/`CANCEL_PRINT`); thêm `_VERIFY_POST_SELECT_TOOL` hậu `SELECT_TOOL` kiểm tra chặt `status`, `tool_number`, `detected_tool_number`, `extruder`; sửa `MultiColorSim` Mode B kiểm tra `tool_number == target_tn` và tra đúng khóa `_AFC_DEFERRED_RUNOUT`.
+- **Ghi chú:** Không động vào bất kỳ tệp `.py` gốc nào; `CM4-03` (`E1`, upstream `heaters.py`) tiếp tục ghi nhận tại `KI-016`.
+
 ### 2026-12-27 — Chính sách chỉ chỉnh sửa macro `.cfg`, không đụng tệp `.py` upstream
 
 - **`config/scripts/install.sh` & `AGENTS.md`:** Gỡ bỏ bước preflight/áp patch tự động lên `~/klipper/klippy/extras/tool_crash.py` (chỉ kiểm tra tệp tồn tại read-only) để đảm bảo `install.sh` chỉ triển khai cấu hình `.cfg`, không chỉnh sửa hay vá các tệp `.py` gốc từ dự án bên ngoài. Ghi nhận thành quy tắc an toàn cứng số 7 trong `AGENTS.md`.
