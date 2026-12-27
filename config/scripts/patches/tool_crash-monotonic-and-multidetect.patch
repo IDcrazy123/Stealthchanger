@@ -1,16 +1,17 @@
 diff --git a/tool_crash.py b/tool_crash.py
-index b902854..5bbb1d5 100644
+index b902854..90f3328 100644
 --- a/tool_crash.py
 +++ b/tool_crash.py
-@@ -49,6 +49,7 @@ class ToolCrash:
+@@ -49,6 +49,8 @@ class ToolCrash:
          self.crash_mintime = config.getfloat('crash_mintime', 0.5, above=0.)
          self._watchdog_interval=config.getfloat('watchdog_interval',0.500, above=0.)
          self._watchdog_error_count=0
 +        self._last_error_monotonic=None
++        logging.info("tool_crash: loaded monotonic+multidetect patch v2 (v_sd.is_active guard)")
          self._watchdog_error_threshold=config.getint('watchdog_threshold',2);
          self._home_timestamp=0.0
          self._home_timeblock=config.getfloat('home_timeblock',1.0, above=0.)
-@@ -118,6 +119,7 @@ class ToolCrash:
+@@ -118,6 +120,7 @@ class ToolCrash:
  
      def _cancel_watchdog(self):
          self._watchdog_error_count = 0
@@ -18,7 +19,7 @@ index b902854..5bbb1d5 100644
          if self._watchdog_timer is not None:
              self.reactor.unregister_timer(self._watchdog_timer)
              self._watchdog_timer = None
-@@ -129,26 +131,42 @@ class ToolCrash:
+@@ -129,26 +132,42 @@ class ToolCrash:
              return
          elif self._state == STATE_PROBING:
              return
@@ -69,7 +70,7 @@ index b902854..5bbb1d5 100644
  
      # Edge detection checks basded on trigger of sensors
      def _on_detect_edge(self, eventtime, is_triggered):
-@@ -173,6 +191,17 @@ class ToolCrash:
+@@ -173,6 +192,17 @@ class ToolCrash:
          self.enabled = False
          self._cancel_watchdog()
          self.gcode.respond_info(msg)

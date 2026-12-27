@@ -165,5 +165,9 @@ class ToolCrashPatchTests(unittest.TestCase):
         tc.reactor.register_callback.assert_called_once()
 
 
+    def test_d2_patch_contains_unique_v2_log_marker(self) -> None:
+        self.assertIn(b"monotonic+multidetect patch v2", self.patched_bytes)
+
+
 if __name__ == "__main__":
     unittest.main()

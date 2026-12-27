@@ -16,7 +16,7 @@ TOOL_CRASH_PATCH="${SCRIPT_DIR}/patches/tool_crash-active-tool-validation.patch"
 TOOL_CRASH_PATCH_MARKER="Every tool detection pin is registered with this same callback"
 TOOL_CRASH_PATCH_NEEDED=0
 TOOL_CRASH_PATCH_2="${SCRIPT_DIR}/patches/tool_crash-monotonic-and-multidetect.patch"
-TOOL_CRASH_PATCH_2_MARKER="_last_error_monotonic"
+TOOL_CRASH_PATCH_2_MARKER="monotonic+multidetect patch v2"
 TOOL_CRASH_PATCH_2_NEEDED=0
 TOUCH_RETRY_SOURCE="${SCRIPT_DIR}/klippy_extras/touch_home_retry.py"
 TOUCH_RETRY_DEST="${HOME}/klipper/klippy/extras/touch_home_retry.py"
@@ -315,10 +315,13 @@ fi
 
 
 if [[ "${DRY_RUN}" == 1 ]]; then
-  echo "Dry run complete. Runtime patch required: ${TOOL_CRASH_PATCH_NEEDED}; touch_home_retry update required: ${TOUCH_RETRY_INSTALL_NEEDED}"
+  echo "Dry run complete. Runtime patch 1 required: ${TOOL_CRASH_PATCH_NEEDED}; patch 2 required: ${TOOL_CRASH_PATCH_2_NEEDED}; touch_home_retry update required: ${TOUCH_RETRY_INSTALL_NEEDED}"
 else
   echo "Installed configuration from ${SOURCE_CONFIG_DIR}"
   echo "Backup: ${BACKUP_DIR}"
+fi
+if (( TOOL_CRASH_PATCH_NEEDED || TOOL_CRASH_PATCH_2_NEEDED || TOUCH_RETRY_INSTALL_NEEDED )); then
+  echo "NOTE: Python extra(s) changed/pending. Use a FULL klipper service restart (POST /machine/services/restart?service=klipper or sudo systemctl restart klipper), NOT soft /printer/restart, so Python modules reload from disk."
 fi
 echo "KTC-Easy readonly symlinks were verified and preserved."
 echo "Axiscope is externally managed and was not modified by this deployment."

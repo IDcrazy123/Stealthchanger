@@ -38,7 +38,10 @@ Repository files under `config/` contain sanitized `@VORON_CAN_*@` placeholders 
    - Present exact changed files, runtime patch impact, rollback backup path, and risk summary. **STOP and wait for explicit approval.**
 5. **Approved Deploy & Supervised Verification:**
    - Run `bash ~/Stealthchanger/config/scripts/install.sh` (record the printed `config-install-YYYYMMDD-HHMMSS-XXXXXX` backup path).
-   - Restart Klipper (`POST http://127.0.0.1:7125/printer/restart`) **only if explicitly approved** while idle, then verify `state == "ready"` and `warnings == []`.
+   - Restart Klipper **only if explicitly approved** while idle:
+     - For `.cfg`-only changes: `POST http://127.0.0.1:7125/printer/restart`.
+     - When `tool_crash.py` or `touch_home_retry.py` changes: **full service restart** (`POST http://127.0.0.1:7125/machine/services/restart?service=klipper` or `sudo systemctl restart klipper`) — soft `/printer/restart` does **not** reload Python modules in `sys.modules`. Verify `monotonic+multidetect patch v2` in `klippy.log`.
+   - Confirm `state == "ready"` and `warnings == []`.
 
 ## Rollback Procedure (Idle & Approved Only)
 

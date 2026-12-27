@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-27 — Xác minh & khắc phục phát hiện kiểm toán `Voron-Audit-9647182` (`000577`: `D1`/`D2`, `R1`–`R5`, `E2`)
+
+- **Nạp module & `install.sh` (`D1`, `D2`):** Thêm dòng log `monotonic+multidetect patch v2 (v_sd.is_active guard)` vào `tool_crash-monotonic-and-multidetect.patch` và dùng chuỗi này làm marker riêng trong `config/scripts/install.sh`; in đủ cờ patch 1 & patch 2 khi dry-run và nhắc bắt buộc **full `klipper.service` restart** (cập nhật `.agents/skills/deploying-to-voron/SKILL.md`).
+- **An toàn `M109`, `RESUME`, mồi & crash muộn (`R1`–`R5`, `E2`):** `M109` không `T=` khi đang in mà lệch đầu gọi `_TOOL_CRASH_SAFE_PAUSE` (`R1`); `_RESUME_AFTER_TOOL_CHECK` so sánh `cur_target` với `resume_temp` cả khi chưa idle và truyền `TARGET=` sang `_RESUME_FINALIZE` (`R2`); `_RESUME_FINALIZE` bật `START_CRASH_DETECTION` **trước** `RESUME_BASE`, cập nhật `_PRINT_STATE`/`M117` ngay sau `RESUME_BASE` và gọi `{client.user_resume_macro}` sau cùng (`R3`); thêm cờ `RESUME.extrude_done` tránh đùn bù 2 lần khi thử lại `RESUME` (`E2`); `_PRIME_LINES_EXTRUDE` chỉ tắt hotend khi `_TOOL_RECOVERY=1`, còn gọi sai lúc đang in bình thường giữ nguyên nhiệt (`R4`); `_TOOL_CRASH_SAFE_PAUSE` loại trừ `complete`/`cancelled`/`error` (`R5`); sửa `MultiColorSim` Mode B gọi qua `SELECT_TOOL` thật (`C2`).
+- **Giới hạn upstream (`E1`):** Ghi nhận `TEMPERATURE_WAIT` trong `heaters.py` upstream giữ khóa G-code nếu target về `0` giữa lúc chờ `M109` vào `KI-016`.
+
 ### 2026-12-26 — Xác minh & khắc phục 6 phát hiện mới `Voron-Audit-Windows-9dc4380` (`N1`–`N6`) + nối dây `install.sh`
 
 - **P0 `N1` (thứ tự SD dừng trước macro crash):** Bọc `pause_resume.send_pause_command()` bằng kiểm tra `virtual_sdcard.is_active()` trong `tool_crash-monotonic-and-multidetect.patch`; sửa `_TOOL_CRASH_SAFE_PAUSE` xử lý cả `print_stats.state == "paused"` khi `is_paused == False`, chốt `_TOOL_RECOVERY=1` và tắt toàn bộ hotend trước `PAUSE_BASE` / kiểm tra tiên quyết (tách `_TOOL_CRASH_PREREQ_ABORT` để đảm bảo lệnh tắt nhiệt & chốt khóa luôn chạy trước ngoại lệ).
