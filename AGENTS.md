@@ -71,6 +71,7 @@ AI Agent **TUYỆT ĐỐI KHÔNG ĐƯỢC TỰ Ý**:
 4. Sửa trực tiếp symlink trong `toolchanger/readonly-configs/` (thuộc `klipper-toolchanger-easy`), `mainsail.cfg`, hoặc dùng `scp`/`rsync --delete` ghi đè thẳng lên `~/printer_data/config/` (làm mất CAN UUID thật và `SAVE_CONFIG`).
 5. Gửi lệnh di chuyển trục, gia nhiệt, đổi đầu, restart `klipper`/`moonraker`, flash firmware hoặc cập nhật dependency khi chưa có phê duyệt rõ ràng từ người vận hành.
 6. Lưu mật khẩu, SSH key, API token, CAN UUID thật, khối `SAVE_CONFIG`, log hay database lên GitHub công khai.
+7. Chỉnh sửa hoặc vá trực tiếp các tệp `.py` gốc tải từ dự án bên ngoài (`tool_crash.py`, `toolchanger.py`, `heaters.py`, `AFC*.py`, v.v.); chỉ chỉnh sửa mã macro `.cfg` thuộc repository (`install.sh` giữ nguyên tệp `.py` upstream).
 
 > Nếu không xác định chắc chắn trạng thái an toàn của máy in, **DỪNG LẠI NGAY** và báo cáo người vận hành.
 

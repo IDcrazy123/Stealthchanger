@@ -5,6 +5,10 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-27 — Chính sách chỉ chỉnh sửa macro `.cfg`, không đụng tệp `.py` upstream
+
+- **`config/scripts/install.sh` & `AGENTS.md`:** Gỡ bỏ bước preflight/áp patch tự động lên `~/klipper/klippy/extras/tool_crash.py` (chỉ kiểm tra tệp tồn tại read-only) để đảm bảo `install.sh` chỉ triển khai cấu hình `.cfg`, không chỉnh sửa hay vá các tệp `.py` gốc từ dự án bên ngoài. Ghi nhận thành quy tắc an toàn cứng số 7 trong `AGENTS.md`.
+
 ### 2026-12-27 — Xác minh & khắc phục phát hiện kiểm toán `Voron-Audit-9647182` (`000577`: `D1`/`D2`, `R1`–`R5`, `E2`)
 
 - **Nạp module & `install.sh` (`D1`, `D2`):** Thêm dòng log `monotonic+multidetect patch v2 (v_sd.is_active guard)` vào `tool_crash-monotonic-and-multidetect.patch` và dùng chuỗi này làm marker riêng trong `config/scripts/install.sh`; in đủ cờ patch 1 & patch 2 khi dry-run và nhắc bắt buộc **full `klipper.service` restart** (cập nhật `.agents/skills/deploying-to-voron/SKILL.md`).

@@ -12,12 +12,6 @@ IDENTITIES_FILE="${VORON_IDENTITIES_FILE:-}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_CONFIG_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 TOOL_CRASH_SOURCE="${HOME}/klipper/klippy/extras/tool_crash.py"
-TOOL_CRASH_PATCH="${SCRIPT_DIR}/patches/tool_crash-active-tool-validation.patch"
-TOOL_CRASH_PATCH_MARKER="Every tool detection pin is registered with this same callback"
-TOOL_CRASH_PATCH_NEEDED=0
-TOOL_CRASH_PATCH_2="${SCRIPT_DIR}/patches/tool_crash-monotonic-and-multidetect.patch"
-TOOL_CRASH_PATCH_2_MARKER="monotonic+multidetect patch v2"
-TOOL_CRASH_PATCH_2_NEEDED=0
 TOUCH_RETRY_SOURCE="${SCRIPT_DIR}/klippy_extras/touch_home_retry.py"
 TOUCH_RETRY_DEST="${HOME}/klipper/klippy/extras/touch_home_retry.py"
 TOUCH_RETRY_INSTALL_NEEDED=0
@@ -144,50 +138,13 @@ if (( ${#KTC_INVALID_LINKS[@]} )); then
   exit 1
 fi
 
-# Preflight the machine-local tool_crash runtime before deploying config. The
-# upstream plugin is an independent checkout/copy, so All-Config stores only a
-# minimal downstream patch and reapplies it after a future upstream reinstall.
-if [[ ! -f "${TOOL_CRASH_PATCH}" || ! -f "${TOOL_CRASH_PATCH_2}" ]]; then
-  echo "ERROR: reviewed tool_crash patch is missing; no configuration was changed." >&2
-  exit 1
-fi
+# Policy: never modify or patch upstream .py files from external projects.
+# Only verify that tool_crash.py is present for the .cfg macros.
 if [[ ! -f "${TOOL_CRASH_SOURCE}" ]]; then
   echo "ERROR: tool_crash.py is required by this payload; install the runtime first." >&2
   exit 1
 fi
-if grep -Fq "${TOOL_CRASH_PATCH_MARKER}" "${TOOL_CRASH_SOURCE}"; then
-  echo "tool_crash active-tool validation patch is already installed."
-elif patch --dry-run --fuzz=0 --forward --batch \
-    -d "$(dirname "${TOOL_CRASH_SOURCE}")" -p1 \
-    < "${TOOL_CRASH_PATCH}" >/dev/null; then
-  TOOL_CRASH_PATCH_NEEDED=1
-else
-  echo "ERROR: installed tool_crash.py does not match the reviewed upstream source." >&2
-  echo "Refusing to deploy configuration without a valid crash-detector patch." >&2
-  exit 1
-fi
-if grep -Fq "${TOOL_CRASH_PATCH_2_MARKER}" "${TOOL_CRASH_SOURCE}"; then
-  echo "tool_crash monotonic/multidetect patch is already installed."
-elif (( TOOL_CRASH_PATCH_NEEDED )); then
-  TC_TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/voron-tc-preflight.XXXXXXXX")"
-  cp -a "${TOOL_CRASH_SOURCE}" "${TC_TMP_DIR}/tool_crash.py"
-  if patch --fuzz=0 --forward --batch -d "${TC_TMP_DIR}" -p1 < "${TOOL_CRASH_PATCH}" >/dev/null \
-      && patch --dry-run --fuzz=0 --forward --batch -d "${TC_TMP_DIR}" -p1 < "${TOOL_CRASH_PATCH_2}" >/dev/null; then
-    TOOL_CRASH_PATCH_2_NEEDED=1
-    rm -rf -- "${TC_TMP_DIR}"
-  else
-    rm -rf -- "${TC_TMP_DIR}"
-    echo "ERROR: tool_crash monotonic/multidetect patch cannot apply cleanly after patch 1." >&2
-    exit 1
-  fi
-elif patch --dry-run --fuzz=0 --forward --batch \
-    -d "$(dirname "${TOOL_CRASH_SOURCE}")" -p1 \
-    < "${TOOL_CRASH_PATCH_2}" >/dev/null; then
-  TOOL_CRASH_PATCH_2_NEEDED=1
-else
-  echo "ERROR: tool_crash monotonic/multidetect patch cannot apply cleanly to installed tool_crash.py." >&2
-  exit 1
-fi
+echo "Upstream tool_crash.py left untouched (config-only deploy policy)."
 
 if [[ ! -f "${TOUCH_RETRY_SOURCE}" ]]; then
   echo "ERROR: touch_home_retry.py extra is missing from payload; no configuration was changed." >&2
@@ -279,31 +236,6 @@ rsync -a "${RSYNC_MODE[@]}" --itemize-changes \
 # Preserve destination-only files and every existing backup. Removing retired
 # includes/configuration is a separate reviewed migration, never rsync --delete.
 
-if (( TOOL_CRASH_PATCH_NEEDED || TOOL_CRASH_PATCH_2_NEEDED )) && [[ "${DRY_RUN}" == 0 ]]; then
-  mkdir -p "${BACKUP_DIR}/runtime"
-  cp -a "${TOOL_CRASH_SOURCE}" "${BACKUP_DIR}/runtime/tool_crash.py"
-  if (( TOOL_CRASH_PATCH_NEEDED )); then
-    patch --fuzz=0 --forward --batch \
-      -d "$(dirname "${TOOL_CRASH_SOURCE}")" -p1 \
-      < "${TOOL_CRASH_PATCH}" >/dev/null
-    grep -Fq "${TOOL_CRASH_PATCH_MARKER}" "${TOOL_CRASH_SOURCE}" || {
-      echo "ERROR: tool_crash patch 1 marker missing after apply." >&2
-      exit 1
-    }
-    echo "Installed tool_crash active-tool validation patch."
-  fi
-  if (( TOOL_CRASH_PATCH_2_NEEDED )); then
-    patch --fuzz=0 --forward --batch \
-      -d "$(dirname "${TOOL_CRASH_SOURCE}")" -p1 \
-      < "${TOOL_CRASH_PATCH_2}" >/dev/null
-    grep -Fq "${TOOL_CRASH_PATCH_2_MARKER}" "${TOOL_CRASH_SOURCE}" || {
-      echo "ERROR: tool_crash patch 2 marker missing after apply." >&2
-      exit 1
-    }
-    echo "Installed tool_crash monotonic/multidetect patch."
-  fi
-fi
-
 if (( TOUCH_RETRY_INSTALL_NEEDED )) && [[ "${DRY_RUN}" == 0 ]]; then
   if [[ -f "${TOUCH_RETRY_DEST}" ]]; then
     mkdir -p "${BACKUP_DIR}/runtime"
@@ -315,13 +247,13 @@ fi
 
 
 if [[ "${DRY_RUN}" == 1 ]]; then
-  echo "Dry run complete. Runtime patch 1 required: ${TOOL_CRASH_PATCH_NEEDED}; patch 2 required: ${TOOL_CRASH_PATCH_2_NEEDED}; touch_home_retry update required: ${TOUCH_RETRY_INSTALL_NEEDED}"
+  echo "Dry run complete. Upstream .py files untouched; touch_home_retry update required: ${TOUCH_RETRY_INSTALL_NEEDED}"
 else
   echo "Installed configuration from ${SOURCE_CONFIG_DIR}"
   echo "Backup: ${BACKUP_DIR}"
 fi
-if (( TOOL_CRASH_PATCH_NEEDED || TOOL_CRASH_PATCH_2_NEEDED || TOUCH_RETRY_INSTALL_NEEDED )); then
-  echo "NOTE: Python extra(s) changed/pending. Use a FULL klipper service restart (POST /machine/services/restart?service=klipper or sudo systemctl restart klipper), NOT soft /printer/restart, so Python modules reload from disk."
+if (( TOUCH_RETRY_INSTALL_NEEDED )); then
+  echo "NOTE: touch_home_retry.py changed/pending. Use a FULL klipper service restart (POST /machine/services/restart?service=klipper or sudo systemctl restart klipper), NOT soft /printer/restart, so Python modules reload from disk."
 fi
 echo "KTC-Easy readonly symlinks were verified and preserved."
 echo "Axiscope is externally managed and was not modified by this deployment."
