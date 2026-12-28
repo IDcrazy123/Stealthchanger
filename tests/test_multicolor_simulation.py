@@ -641,7 +641,12 @@ class MultiColorSim:
                 self.printer.toolchanger.status = "error"
                 self._raise_error(f"VERIFY_TOOL_DETECTED failed for T{req}")
         elif cmd in ("SELECT_TOOL", "_SELECT_TOOL_BASE"):
-            self._simulate_select_tool(int(params["T"]))
+            if "T" in params:
+                tn = int(params["T"])
+            else:
+                tname = str(params["TOOL"])
+                tn = self.printer.toolchanger.tool_numbers[self.printer.toolchanger.tool_names.index(tname)]
+            self._simulate_select_tool(tn)
         elif cmd in ("UNSELECT_TOOL", "_UNSELECT_TOOL_BASE"):
             self._simulate_unselect_tool()
         elif cmd == "G28":
@@ -1905,6 +1910,62 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim2.run_line("T1")
         self.assertTrue(sim2.printer.pause_resume.is_paused)
         self.assertEqual(sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+
+    def test_w1_select_tool_by_name_normalizes_and_rejects_bad_or_conflicting(self) -> None:
+        """W1: SELECT_TOOL TOOL='tool T1' runs post-swap check; unknown/conflicting names are refused."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(1, 2))
+        sim.responses.clear()
+        sim.run_line('SELECT_TOOL TOOL="tool T99"')
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        self.assertTrue(any(rt == "error" and "unknown TOOL" in msg for rt, msg in sim.responses))
+
+        sim.responses.clear()
+        sim.run_line('SELECT_TOOL T=1 TOOL="tool T2"')
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        self.assertTrue(any(rt == "error" and "conflicting params" in msg for rt, msg in sim.responses))
+
+        # Inject post-swap lost detection on valid TOOL="tool T1"
+        sim2 = MultiColorSim(mode="A")
+        sim2.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(1, 2))
+        orig_sel = sim2._simulate_select_tool
+        def drop_detect(target_tn):
+            orig_sel(target_tn)
+            sim2.printer.toolchanger.detected_tool_number = -1
+        sim2._simulate_select_tool = drop_detect
+        sim2.run_line('SELECT_TOOL TOOL="tool T1"')
+        self.assertTrue(sim2.printer.pause_resume.is_paused)
+        self.assertEqual(sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+
+    def test_w2_interrupted_m109_classifies_below_min_and_above_max_temp(self) -> None:
+        """W2: Interrupted M109 S150 does NOT restore old 250C; S310 (> max_temp) stores restore=False, temp=0."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim.printer.toolchanger.detected_tool_number = -1
+        sim.run_line("M109 S150")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        saved = sim.printer["gcode_macro RESUME"]["last_extruder_temp"]
+        self.assertFalse(saved["restore"])
+        self.assertEqual(saved["temp"], 150.0)
+
+        sim2 = MultiColorSim(mode="A")
+        sim2.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(0, 1))
+        sim2.printer.toolchanger.detected_tool_number = -1
+        sim2.run_line("M109 S310")
+        self.assertTrue(sim2.printer.pause_resume.is_paused)
+        saved2 = sim2.printer["gcode_macro RESUME"]["last_extruder_temp"]
+        self.assertFalse(saved2["restore"])
+        self.assertEqual(saved2["temp"], 0.0)
+
+    def test_w3_print_tool_guard_check_catches_extruder_mismatch(self) -> None:
+        """W3: _PRINT_TOOL_GUARD catches active=1, detected=1 with mismatched toolhead.extruder='extruder2'."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=1, temp=250, bed_temp=100, used_tools=(1, 2))
+        sim.printer.toolhead.extruder = "extruder2"
+        sim.trigger_delayed_gcode("_PRINT_TOOL_GUARD")
+        self.assertTrue(sim.printer.pause_resume.is_paused)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        self.assertEqual(sim.printer.extruder1.target, 0.0)
 
 
 if __name__ == "__main__":

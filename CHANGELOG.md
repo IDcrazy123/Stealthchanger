@@ -5,6 +5,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-28 — Sửa `W1`–`W3` (`Voron-Audit-Rattle-20261228`) & dọn mã trùng lặp trong macro `.cfg`
+
+- **Sửa `.cfg`-only (`W1`, `W2`, `W3`):** `SELECT_TOOL` hỗ trợ cả `TOOL=<name>` và `T=<num>`, từ chối tên sai/xung đột và truyền số đầu chuẩn hóa vào `_VERIFY_POST_SELECT_TOOL` (`W1`); `M109` truyền `HAS_PENDING_TEMP=1` để `_TOOL_CRASH_SAFE_PAUSE` phân loại rõ nhiệt `< min_extrude_temp` và `> max_temp` thay vì tự lấy lại nhiệt cũ nóng (`W2`); tách `[gcode_macro _PRINT_TOOL_GUARD_CHECK]` khỏi `[delayed_gcode _PRINT_TOOL_GUARD]` và kiểm tra thêm khớp `toolhead.extruder` (`W3`).
+- **Gọn hóa & dễ đọc:** Xóa 25 biến hình học thừa trong `_PRIME_LINES_TOOL` và gộp 4 khối tắt nhiệt lặp lại trong `_PRIME_LINES_EXTRUDE` thành 1 nhánh `fail_reason` duy nhất (`-56` dòng); gộp nhánh lỗi trong `M109`; tách biến boolean rõ nghĩa (`tool_matched`, `target_in_range`, `temp_in_range`) trong `_RESUME_AFTER_TOOL_CHECK` / `_RESUME_FINALIZE`.
+
 ### 2026-12-27 — Sửa lỗi giả lập `.cfg`-only `Voron-Audit-CM4-9054594` (`CM4-01`, `CM4-02`, `CM4-04`–`CM4-06`, `C2`)
 
 - **Nhiệt & phục hồi (`CM4-01`, `CM4-02`, `CM4-04`):** `_RESUME_AFTER_TOOL_CHECK` tôn trọng cờ `restore=False` của `PAUSE RESTORE=0` (không tự gia nhiệt lại khi đầu nguội/đích `0 °C`); `M109` truyền `PENDING_TEMP` sang `_TOOL_CRASH_SAFE_PAUSE` để giữ đích đang chờ khi mất tín hiệu đầu; `_RESUME_FINALIZE` siết cả biên trên `+5 °C` cho `cur_target` và `cur_temp`.
