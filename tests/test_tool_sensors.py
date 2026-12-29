@@ -55,7 +55,7 @@ class SensorTests(unittest.TestCase):
                             ext: dict(can_extrude=True, target=230.0, temperature=230.0),
                             "toolhead": dict(extruder=ext, homed_axes="xyz"),
                             "pause_resume": dict(is_paused=True),
-                            "gcode_macro _PRINT_STATE": dict(paused_tool=i),
+                            "gcode_macro _PRINT_STATE": dict(paused_tool=i, state="paused"),
                             "gcode_macro _CLIENT_VARIABLE": {},
                             "gcode_macro RESUME": dict(
                                 idle_state=True, restore_idle_timeout=0,

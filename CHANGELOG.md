@@ -5,6 +5,12 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-29 — Sửa lỗi rà soát mù 2 vai trò (`A1`–`A12`, `U1`–`U6`, `U8`; giữ nguyên `U7`)
+
+- **An toàn `_TOOL_RECOVERY` & vòng đời (`A1`–`A5`, `A10`, `U2`–`U4`):** Gỡ bỏ tự xóa `_TOOL_RECOVERY=0` ở `PRINT_END`/`CANCEL_PRINT`/`PRINT_START`/`PRIME_LINES` (chỉ `CONFIRM_TOOL_RECOVERY` được phép xóa); bắt buộc `CONFIRM_TOOL_RECOVERY` + `_PRINT_STATE=="paused"` trong `RESUME` cho **cả Mode A & B** kèm popup `action:prompt_show`; đặt `UNKNOWN_TOOL=1` khi crash lúc `phase=="starting"`; validate `T=`/`TOOL=` và soft-reject trong `SELECT_TOOL` & `SET_TEMPERATURE_WITH_DEADBAND` khi đang in; tắt thêm `heater_bed` (`M140 S0`) ở các nhánh abort `PRINT_START`/`PRIME_LINES` và `TURN_OFF_HEATERS` trong `RESET_PRINT_STATE`; đồng bộ guard `tool_number == detected` trước `_CLIENT_RETRACT` ở `CANCEL_PRINT`; bật park thủ công `X180 Y120 Z+5` trong `_CLIENT_VARIABLE`.
+- **Motion, LED, Mode B, hiệu chuẩn & UX (`A6`–`A9`, `A11`, `A12`, `U1`, `U5`, `U6`, `U8`):** Thêm `SYNC=0` vào `_SET_TOOL_LED` và gỡ `G4 P10` khỏi `_SYNC_INACTIVE_LEDS`; thêm retry `0.2 s` (tối đa 25 lần) cho `_AFC_DEFERRED_RUNOUT` và retry cho `_AFC_WELCOME_CHECK` + `BT_AFC_PREP`; sửa `TOOL_ALIGN_START`/`TEST` xóa offset sau `EXIT_DOCKING_MODE`, nới biên `dock_y_limit` (`park_y+5`, min `5 mm`), nhắc `SAVE_CONFIG`; sửa `START_DRYER` dùng sentinel `-1.0` tránh Mainsail ép `CHAMBER`/`FAN` về `0.0`; thêm `COOLDOWN=1` cho `PURGE_AND_CLEAN` thủ công; coi `print_stats=="error"` là idle ở 4 macro BoxTurtle/AFC; cải thiện hướng dẫn `TOOL_UNLOAD`/Mode A preview; cập nhật `install.sh` loại trừ `scripts/`, `__pycache__/`, `*.pyc` và check `_TOOL_RECOVERY`/`AFC` trong `check_printer_idle`.
+- **Giữ nguyên (`U7`):** Người vận hành xác nhận công tắc PF2 không va chạm khi `G28`/`QGL` nên giữ nguyên tự động `G28` trong `CALIBRATE_Z_OFFSETS`.
+
 ### 2026-12-28 — Sửa `W1`–`W3` (`Voron-Audit-Rattle-20261228`) & dọn mã trùng lặp trong macro `.cfg`
 
 - **Sửa `.cfg`-only (`W1`, `W2`, `W3`):** `SELECT_TOOL` hỗ trợ cả `TOOL=<name>` và `T=<num>`, từ chối tên sai/xung đột và truyền số đầu chuẩn hóa vào `_VERIFY_POST_SELECT_TOOL` (`W1`); `M109` truyền `HAS_PENDING_TEMP=1` để `_TOOL_CRASH_SAFE_PAUSE` phân loại rõ nhiệt `< min_extrude_temp` và `> max_temp` thay vì tự lấy lại nhiệt cũ nóng (`W2`); tách `[gcode_macro _PRINT_TOOL_GUARD_CHECK]` khỏi `[delayed_gcode _PRINT_TOOL_GUARD]` và kiểm tra thêm khớp `toolhead.extruder` (`W3`).

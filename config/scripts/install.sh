@@ -54,7 +54,7 @@ KTC_READONLY_DIR="${CONFIG_DIR}/toolchanger/readonly-configs"
 check_printer_idle() {
   python3 - "${MOONRAKER_URL}" <<'PY'
 import json, sys, urllib.request
-url = sys.argv[1].rstrip('/') + '/printer/objects/query?print_stats&pause_resume&toolchanger&idle_timeout&gcode_macro%20_PRINT_STATE&gcode_macro%20_DRYER_STATUS&gcode_macro%20_TOOL_HEATUP_VARS'
+url = sys.argv[1].rstrip('/') + '/printer/objects/query?print_stats&pause_resume&toolchanger&idle_timeout&gcode_macro%20_PRINT_STATE&gcode_macro%20_TOOL_RECOVERY&gcode_macro%20_DRYER_STATUS&gcode_macro%20_TOOL_HEATUP_VARS&AFC'
 try:
     with urllib.request.urlopen(url, timeout=5) as response:
         state = json.load(response)['result']['status']
@@ -74,8 +74,10 @@ try:
             or state['idle_timeout'].get('state') == 'Printing'
             or state['toolchanger'].get('status') in ('changing', 'initializing')
             or state.get('gcode_macro _PRINT_STATE', {}).get('state', 'idle') != 'idle'
+            or state.get('gcode_macro _TOOL_RECOVERY', {}).get('required', 0)
             or state.get('gcode_macro _DRYER_STATUS', {}).get('is_drying', 0)
-            or state.get('gcode_macro _TOOL_HEATUP_VARS', {}).get('is_running', 0))
+            or state.get('gcode_macro _TOOL_HEATUP_VARS', {}).get('is_running', 0)
+            or state.get('AFC', {}).get('current_state', 'Idle') not in ('Idle', 'Error', None))
     if busy:
         raise ValueError('printer is moving, printing, paused, changing tools, drying, or benchmarking')
 except Exception as error:
@@ -179,6 +181,9 @@ rsync -a \
   --exclude ".codex-backups/" \
   --exclude "Generated-Data/" \
   --exclude "ShakeTune_results/" \
+  --exclude "scripts/" \
+  --exclude "__pycache__/" \
+  --exclude "*.pyc" \
   --exclude "toolchanger/readonly-configs/" \
   --exclude "moonraker.conf" \
   --exclude "machine-identities.local.json" \
@@ -221,6 +226,9 @@ rsync -a "${RSYNC_MODE[@]}" --itemize-changes \
   --exclude "Generated-Data/" \
   --exclude "ShakeTune_results/" \
   --exclude "Nhat-ky-chinh-sua/" \
+  --exclude "scripts/" \
+  --exclude "__pycache__/" \
+  --exclude "*.pyc" \
   --exclude "config-*.zip" \
   --exclude "moonraker.conf.pre-*" \
   --exclude "toolchanger/readonly-configs/" \

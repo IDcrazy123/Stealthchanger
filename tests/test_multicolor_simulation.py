@@ -1218,10 +1218,13 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
                     sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 1, 2))
                 self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["state"], "idle")
                 self.assertFalse(sim.printer.pause_resume.is_paused)
-                self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+                # A1: _TOOL_RECOVERY stays latched when crash guard fired; never auto-cleared during abort
+                expected_recovery = 0 if after_physical else 1
+                self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], expected_recovery)
                 for tn in range(5):
                     ext = "extruder" if tn == 0 else f"extruder{tn}"
                     self.assertEqual(sim.printer[ext]["target"], 0.0)
+                self.assertEqual(sim.printer.heater_bed.target, 0.0)
                 self.assertFalse(sim.printer.AFC.error_state)
 
     def test_mcb03_print_start_rejects_desynced_or_unloaded_afc_lane_before_homing(self) -> None:
@@ -1630,10 +1633,17 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         self.assertTrue(sim.printer.pause_resume.is_paused)
         self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
 
-        # Simulate RESUME_BASE failing after crash recovery confirmation check
+        # Simulate RESUME_BASE failing after explicit CONFIRM_TOOL_RECOVERY (A2)
         sim2 = MultiColorSim(mode="A")
         sim2.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
         sim2.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        sim2.run_line("CONFIRM_TOOL_RECOVERY")
+        sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"] = 1
+        sim2.responses.clear()
+        sim2.run_line("RESUME")
+        self.assertTrue(sim2.printer.pause_resume.is_paused)
+        self.assertTrue(any("prompt_show" in msg for _, msg in sim2.responses))
+        sim2.run_line("CONFIRM_TOOL_RECOVERY")
         orig_run = sim2.run_line
         def fail_resume_base(line, **kwargs):
             if line.strip().startswith("RESUME_BASE"):
@@ -1643,7 +1653,6 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         log_before = len(sim2.log)
         with self.assertRaises(KlipperCommandError):
             sim2.run_line("RESUME")
-        self.assertEqual(sim2.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
         self.assertEqual(sim2.printer["gcode_macro _PRINT_STATE"]["state"], "paused")
         self.assertNotIn("M117 Printing", sim2.log[log_before:])
 
@@ -1731,6 +1740,7 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         sim = MultiColorSim(mode="A")
         sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
         sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        sim.run_line("CONFIRM_TOOL_RECOVERY")
         orig_run = sim.run_line
         def fail_led(line, **kwargs):
             if line.strip().startswith("_SYNC_INACTIVE_LEDS"):
@@ -1966,6 +1976,65 @@ class MultiColorLifecycleAndRiskTests(unittest.TestCase):
         self.assertTrue(sim.printer.pause_resume.is_paused)
         self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
         self.assertEqual(sim.printer.extruder1.target, 0.0)
+
+    def test_a1_cancel_print_preserves_tool_recovery_lock(self) -> None:
+        """A1: CANCEL_PRINT after tool crash keeps _TOOL_RECOVERY=1 until CONFIRM_TOOL_RECOVERY."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        sim.run_line("CANCEL_PRINT")
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+        sim.run_line("CONFIRM_TOOL_RECOVERY")
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 0)
+
+    def test_a3_crash_during_print_start_outside_dock_sets_unknown_paused_tool(self) -> None:
+        """A3: Crash while phase='starting' outside dock sets paused_tool=-1 so RESUME stays blocked."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.print_stats.state = "printing"
+        sim.printer["gcode_macro _PRINT_STATE"]["state"] = "starting"
+        sim.printer.toolchanger.status = "ready"
+        sim.printer.toolchanger.tool_number = 0
+        sim.printer.toolchanger.detected_tool_number = 0
+        sim.printer.toolhead.extruder = "extruder"
+        sim.run_line("_TOOL_CRASH_SAFE_PAUSE")
+        self.assertEqual(sim.printer["gcode_macro _PRINT_STATE"]["paused_tool"], -1)
+        self.assertEqual(sim.printer["gcode_macro _TOOL_RECOVERY"]["required"], 1)
+
+    def test_a4_select_tool_invalid_t_and_missing_args_soft_reject(self) -> None:
+        """A4: SELECT_TOOL without args or with invalid T=99 soft-rejects without calling base."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(1, 2))
+        sim.responses.clear()
+        sim.run_line("SELECT_TOOL")
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+        sim.responses.clear()
+        sim.run_line("SELECT_TOOL T=99")
+        self.assertEqual(sim.printer.toolchanger.tool_number, 2)
+        self.assertTrue(any(rt == "error" for rt, _ in sim.responses))
+
+    def test_a6_sync_inactive_leds_uses_sync0_and_no_g4_p10(self) -> None:
+        """A6: _SYNC_INACTIVE_LEDS must use SYNC=0 and never inject G4 P10 pauses mid-print."""
+        sim = MultiColorSim(mode="A")
+        sim.printer.toolchanger.tool_number = 1
+        log_before = len(sim.log)
+        sim.run_line("_SYNC_INACTIVE_LEDS ACTIVE=1")
+        emitted = sim.log[log_before:]
+        self.assertFalse(any(l.strip().startswith("G4") for l in emitted))
+        led_lines = [l for l in emitted if l.strip().startswith("SET_LED")]
+        self.assertTrue(led_lines)
+        self.assertTrue(all("SYNC=0" in l for l in led_lines))
+
+    def test_a10_cancel_print_skips_retract_when_shuttle_empty(self) -> None:
+        """A10: CANCEL_PRINT does not call _CLIENT_RETRACT when shuttle is empty (tool_number=-1)."""
+        sim = MultiColorSim(mode="A")
+        sim.start_5color_print(initial_tool=2, temp=250, bed_temp=100, used_tools=(0, 2))
+        sim.printer.toolchanger.tool_number = -1
+        sim.printer.toolchanger.detected_tool_number = -1
+        log_before = len(sim.log)
+        sim.run_line("CANCEL_PRINT")
+        emitted = sim.log[log_before:]
+        self.assertFalse(any(l.strip().startswith("_CLIENT_RETRACT") for l in emitted))
 
 
 if __name__ == "__main__":

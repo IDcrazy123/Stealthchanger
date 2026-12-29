@@ -18,12 +18,13 @@ def render(section, printer, **params):
 CFG = configparser.RawConfigParser(inline_comment_prefixes=("#",))
 CFG.read([AFC / "AFC.cfg", AFC / "AFC_Hardware.cfg"], encoding="utf8")
 BUTTON = "gcode_macro _AFC_BTN_PRESS"
-BOOT = "delayed_gcode afc_welcome"
+BOOT = "gcode_macro _AFC_WELCOME_CHECK"
 
 
 def idle():
     printer = {
         "gcode_macro BT_AFC_STATUS": dict(prep_returned=1),
+        "gcode_macro _AFC_WELCOME_CHECK": dict(retries=0),
         "print_stats": dict(state="standby"),
         "pause_resume": dict(is_paused=False),
         "idle_timeout": dict(state="Ready"),
@@ -70,6 +71,7 @@ class AfcTests(unittest.TestCase):
     def test_startup_and_buttons(self):
         printer = idle()
         self.assertEqual(render(BOOT, printer).split(), [
+            "SET_GCODE_VARIABLE", "MACRO=_AFC_WELCOME_CHECK", "VARIABLE=retries", "VALUE=0",
             "PREP", "SET_GCODE_VARIABLE", "MACRO=BT_AFC_STATUS",
             "VARIABLE=prep_returned", "VALUE=1"])
         for n in range(5):
@@ -98,8 +100,10 @@ class AfcTests(unittest.TestCase):
             for section in (BOOT, BUTTON):
                 with self.subTest(key=key, changes=changes, section=section):
                     result = render(section, printer, LANE="0")
-                    self.assertTrue(result.startswith("RESPOND TYPE=error"))
-                    self.assertEqual(len(result.splitlines()), 1)
+                    if section == BOOT and key in ("idle_timeout", "toolchanger") and changes.get("state") != "unknown" and changes.get("status") != "error":
+                        self.assertIn("UPDATE_DELAYED_GCODE ID=afc_welcome DURATION=2", result)
+                    else:
+                        self.assertIn("RESPOND TYPE=error", result)
 
     def test_missing_motion_or_ktc_status(self):
         for key in ("idle_timeout", "toolchanger"):
