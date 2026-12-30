@@ -20,3 +20,9 @@
 
 ### `KI-011` — Nguồn deploy cũ hơn cấu hình đang chạy (`RESOLVED` 2026-12-23)
 - `VERIFIED`: đã fast-forward `main` và checkout Pi từ `4e74ba9` đến `c53b3e6`, khớp 100% 3 file live từ `749c1f1` theo `cmp` và `rsync` dry-run.
+
+### `KI-009` — Nghiệm thu thực tế `PAUSE`/`RESUME` sau bản sửa `_RESUME_FINALIZE` (`RESOLVED` 2026-12-30)
+- `VERIFIED` trên `voron-local` (`51b4edb`, Mode A, bản in `Boxturtle_ABS_1h17m.gcode`, `T1` ABS, lớp 2 `gcode Z = 0.40 mm`, `SD 7.2%`):
+  - **`PAUSE` (`U3`):** `T1` nhấc `+5.0 mm` và đỗ chính xác tại `gcode_pos: [180.0, 120.0, 5.4]`, `is_paused=True`, `_PRINT_STATE='paused'`, `paused_tool=1`, `_TOOL_RECOVERY=0`, `toolchanger=ready` (`active=detected=T1`), `0` lỗi log/CAN (xác nhận qua camera).
+  - **`RESUME` (`A6`):** `T1` tái khởi tạo `toolchanger`, bật lại `tool_crash: enabled`, quay lại in mượt (`SD 7.2% → 9.3%` trong 20 s, `BED 99.9/100.0 °C`, `T1 249.6/250.0 °C`, `is_paused=False`, `_PRINT_STATE='printing'`, `_TOOL_RECOVERY=0`, `0` lỗi log/CAN, `stalls=1` một lần duy nhất lúc khởi động lại buffer sau pause).
+  - **Kiểm tra khóa & guard khi rảnh (`A1`/`A2`/`A4`/`U2`/`U8`):** `RESUME` soft-reject khi `_TOOL_RECOVERY=1`; `CLEAN_NOZZLE` chặn bằng `CommandError`; `CONFIRM_TOOL_RECOVERY` tái khởi tạo KTC về `ready` và xóa khóa (idempotent khi gọi lại); `SELECT_TOOL T=99` và `SELECT_TOOL` soft-reject giữ nguyên `tc_status=ready`; `BT_STATUS` trả đủ 5 lane khi `print_stats=cancelled`.

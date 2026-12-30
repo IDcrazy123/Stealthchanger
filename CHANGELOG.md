@@ -5,6 +5,11 @@ Mọi thay đổi quan trọng của dự án StealthChanger được ghi nhận
 
 ## [Unreleased]
 
+### 2026-12-30 — Nghiệm thu thực tế `KI-009`/`U3`/`A6` & dọn điều kiện `PRINT_START`
+
+- **Nghiệm thu live (`voron-local`, `51b4edb`, Mode A):** PASS `PAUSE` → `RESUME` trên `Boxturtle_ABS_1h17m.gcode` (`T1`, lớp 2 `gcode Z=0.40 mm`, đỗ `X180 Y120 Z5.4`, in tiếp mượt `SD 7.2%→9.3%`, `0` lỗi log/CAN, `stalls=1` khi khôi phục buffer sau pause) — đóng `KI-009`. PASS các guard rảnh (`A1`/`A2`/`A4`/`U2`/`U8`: `_TOOL_RECOVERY` + `CONFIRM_TOOL_RECOVERY`, `SELECT_TOOL` soft-reject, `BT_STATUS`).
+- **Dọn `PRINT_START` (`config/Printer-Setup/print-macros.cfg`):** Gộp nhánh kiểm tra `phase not in ["idle", "drying"]` lên khối đầu, cập nhật thông báo `_TOOL_RECOVERY` sang `CONFIRM_TOOL_RECOVERY`, chú thích trần `170..280 °C` của `T0_PURGE_TEMP`, gỡ `M140` và `TEMPERATURE_WAIT` lặp lại sau `BED_MESH_CALIBRATE`.
+
 ### 2026-12-29 — Sửa lỗi rà soát mù 2 vai trò (`A1`–`A12`, `U1`–`U6`, `U8`; giữ nguyên `U7`)
 
 - **An toàn `_TOOL_RECOVERY` & vòng đời (`A1`–`A5`, `A10`, `U2`–`U4`):** Gỡ bỏ tự xóa `_TOOL_RECOVERY=0` ở `PRINT_END`/`CANCEL_PRINT`/`PRINT_START`/`PRIME_LINES` (chỉ `CONFIRM_TOOL_RECOVERY` được phép xóa); bắt buộc `CONFIRM_TOOL_RECOVERY` + `_PRINT_STATE=="paused"` trong `RESUME` cho **cả Mode A & B** kèm popup `action:prompt_show`; đặt `UNKNOWN_TOOL=1` khi crash lúc `phase=="starting"`; validate `T=`/`TOOL=` và soft-reject trong `SELECT_TOOL` & `SET_TEMPERATURE_WITH_DEADBAND` khi đang in; tắt thêm `heater_bed` (`M140 S0`) ở các nhánh abort `PRINT_START`/`PRIME_LINES` và `TURN_OFF_HEATERS` trong `RESET_PRINT_STATE`; đồng bộ guard `tool_number == detected` trước `_CLIENT_RETRACT` ở `CANCEL_PRINT`; bật park thủ công `X180 Y120 Z+5` trong `_CLIENT_VARIABLE`.

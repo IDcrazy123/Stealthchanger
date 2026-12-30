@@ -2,8 +2,8 @@
 
 > **Quy tắc bắt buộc:** Tệp này là **ảnh chụp trạng thái hiện tại (Current-State Snapshot)** — giữ gọn **≤ 120 dòng / ≤ 16 KB** (kiểm soát tự động bởi `tests/validate_repo.py`). Chỉ giữ tối đa 5–7 mốc gần nhất trong `Recent Highlights`; các mốc cũ hơn chuyển sang [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md).
 
-- **Last Updated:** 2026-12-29 20:35 +07:00
-- **Current Stable Version:** `origin/main` (tích hợp `.cfg`-only + `install.sh` cho `A1`–`A12` & `U1`–`U6`/`U8`, sau `dfaa960`; `U7` giữ nguyên). Production `voron-local` (Mode A active) chạy `dfaa960` (backup `config-install-20261229-201439-pCYdPn`).
+- **Last Updated:** 2026-12-30 19:26 +07:00
+- **Current Stable Version:** `origin/main` **`51b4edb`** (đã deploy `.cfg`-only lên `voron-local` Mode A, backup `config-install-20261230-060906-RdQskf`). Nhánh hiện tại: `refactor/print-start-cleanup` (dọn điều kiện trùng/cũ trong `PRINT_START`, chưa deploy).
 - **Active Project Goal:** Vận hành ổn định 5-toolhead StealthChanger (Mode A) và hoàn thiện tích hợp **BoxTurtle 5-lane (2x WGB V3) + AFC + Spoolman** (Mode B — đang chờ đủ ống PTFE).
 - **Deployed Stack (`voron-local`, `192.168.1.43`, `VERIFIED`):**
   - Klipper `v0.14.0-17` | Moonraker `v0.11.0-11` | KTC-Easy `v0.0.0-258` | Cartographer `1.11.0` (FW `6.1.0`) | Axiscope `v1.1-35` | ShakeTune `v6.0.0` | Spoolman `v0.27.1` (`127.0.0.1:7912`, `voron-spool.service` đã tắt) | AFC `v1.3.0-8` (`790e74d`, đã cài, **chưa nạp** trong Mode A).
@@ -18,6 +18,8 @@
 
 ## Recent Highlights (7 ngày gần nhất — lịch sử cũ xem [`docs/archive/SESSION_LOG-2026-12.md`](archive/SESSION_LOG-2026-12.md))
 
+- [x] **2026-12-30 — Nghiệm thu thực tế `PAUSE`/`RESUME` (`KI-009`, `U3`, `A6`) & guard rảnh (`A1`/`A2`/`A4`/`U2`/`U8`) trên `voron-local` (`51b4edb`):** PASS trên `Boxturtle_ABS_1h17m.gcode` (`T1`, lớp 2 `gcode Z=0.40 mm`): `PAUSE` đỗ đúng `X180 Y120 Z5.4`, `RESUME` quay lại in mượt (`SD 7.2%→9.3%`, `0` lỗi log/CAN, `stalls=1` khi khôi phục buffer). Đóng `KI-009`.
+- [x] **2026-12-30 — Dọn điều kiện trùng & thông báo cũ trong `PRINT_START` (nhánh `refactor/print-start-cleanup`):** Gộp kiểm tra `phase` trùng, cập nhật thông báo `_TOOL_RECOVERY` sang `CONFIRM_TOOL_RECOVERY`, thêm chú thích trần `170..280 °C` cho `T0_PURGE_TEMP`, gỡ lặp `M140`/`TEMPERATURE_WAIT` sau mesh.
 - [x] **2026-12-26 — Xác minh & sửa 13 lỗi từ báo cáo `Voron-Audit-000576` (`KI-016`):** Sửa `A2`/`A4`/`B1`–`B8`/`C1`/`C3`/`C4` trong `.cfg` + bộ giả lập thực tế; tạo patch [`tool_crash-monotonic-and-multidetect.patch`](../config/scripts/patches/tool_crash-monotonic-and-multidetect.patch) (`A1`/`A3`/`A5`, `3/3 PASS`); ghi nhận `A6` (bed mesh `fade_end=0` tại dock) chờ duyệt cơ khí.
 - [x] **2026-12-26 — Giả lập & sửa dự phán 7 lỗi đa màu 5 đầu in × BoxTurtle AFC Mode B (`MCB-01`–`MCB-07`, `a43f9c6`):** Mở rộng `tests/test_multicolor_simulation.py` (`22/22 PASS`) và tạo [`afc-stealthchanger-toolchange.patch`](../config/scripts/patches/afc-stealthchanger-toolchange.patch) + `tests/check_afc_toolchange_patch.py` (`5/5 PASS`, CI `51955656951` PASS).
 - [x] **2026-12-26 — Tối ưu kiến trúc AI Agent 3 lớp cho Gemini (`ADR-009`, `f2b0ba4`):** Tái cấu trúc [`AGENTS.md`](../AGENTS.md) với phân tầng `Tier 1–3` & batching cho `Orchestrator`, tạo 3 Workspace Skills trong `.agents/skills/`, bổ sung [`docs/AI_AGENT_PROMPTS.md`](AI_AGENT_PROMPTS.md) (CI `51925971002` PASS).
@@ -30,11 +32,11 @@
 ## Active Tasks & Blockers
 
 - [ ] **BLOCKED Mode B (`KI-007`, `KI-012`):** Chờ lắp đủ 5 ống PTFE để đo `dist_hub`/`tool_stn`, áp patch `KI-012` (`afc-stealthchanger-pause-resume.patch`), xác minh `KI-013`/`KI-014`/`KI-015` và nghiệm thu từng lane theo [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md). Giữ `voron-spool.service` tắt.
-- [ ] **Nghiệm thu phần cứng có giám sát (chờ phê duyệt riêng):** First-layer test cho Z offset mới (`T1`–`T4`, đặc biệt `T4`), `PAUSE`/`RESUME` thật (`KI-009` + `MC-04`/`MC-05`/`MC-07`), và `tool_crash` thật (`MA-32` + `MC-02`).
+- [ ] **Nghiệm thu phần cứng có giám sát (chờ phê duyệt riêng):** First-layer test cho Z offset mới (`T1`–`T4`, đặc biệt `T4`), `tool_crash` thật (`MA-32` + `MC-02`), `PURGE_AND_CLEAN` (`U6`), và `START_DRYER` (`U1` khi nạp).
 - [ ] **Theo dõi dài hạn:** `EBB4` (`KI-001`), nhiệt độ `cartographer_coil` / `EBB1..2_MCU` trên bản in ABS dài giờ, và kế hoạch đồng bộ firmware 8 MCU CAN (`KI-004`).
 
 ## Known Issues & Verification Status
 
-- **Lỗi đang mở:** Xem [`docs/KNOWN_ISSUES.md`](KNOWN_ISSUES.md) (`KI-001`, `KI-004`, `KI-006`, `KI-007`, `KI-008`, `KI-009`, `KI-012`–`KI-015`). Lỗi đã đóng lưu tại [`docs/archive/RESOLVED_ISSUES.md`](archive/RESOLVED_ISSUES.md).
-- **Deployment Status:** `VERIFIED` Mode A (`45201e5` + `SAVE_CONFIG` Z offset `2026-12-25 22:07`), Klipper `ready`, `0 warnings`, `AFC_LOADED: False`.
-- **Verification Status (`2026-12-26`):** `validate_repo.py` **7/7 PASS**, `unittest` **98/98 PASS**, `check_afc_patch.py` **10/10 PASS**, `check_afc_toolchange_patch.py` **5/5 PASS**, `test_tool_crash_patch.py` **3/3 PASS**.
+- **Lỗi đang mở:** Xem [`docs/KNOWN_ISSUES.md`](KNOWN_ISSUES.md) (`KI-001`, `KI-004`, `KI-006`, `KI-007`, `KI-008`, `KI-012`–`KI-016`). Lỗi đã đóng lưu tại [`docs/archive/RESOLVED_ISSUES.md`](archive/RESOLVED_ISSUES.md).
+- **Deployment Status:** `VERIFIED` Mode A (`51b4edb`, backup `config-install-20261230-060906-RdQskf`), Klipper `ready`, `0 warnings`, `AFC_LOADED: False`.
+- **Verification Status (`2026-12-30`):** `validate_repo.py` **7/7 PASS**, `unittest` **130/130 PASS**, live `KI-009`/`U3`/`A6` & guard rảnh **PASS**.

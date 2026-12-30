@@ -21,9 +21,6 @@
 ### `KI-008` — Lỗi nhỏ về tên mesh, log RPC và PA comment (P4 - Low)
 - **Symptoms:** `SAVE_CONFIG` lưu tên mesh `Besh_Mesh_PETG_80`; `moonraker.log` từng có `machine.device_power.off (-32601)`; `pressure_advance` đang comment trong `T0..T4.cfg` (slicer quản lý PA theo từng sợi).
 
-### `KI-009` — Nghiệm thu thực tế `PAUSE`/`RESUME` sau bản sửa `_RESUME_FINALIZE` (P1 - Pending HW test)
-- **Status:** Đã nạp bản sửa `749c1f1` + `MC-04`/`MC-05`/`MC-07` lên Pi (Mode A) và PASS unit/simulation test; chờ nghiệm thu `PAUSE`/`RESUME` có giám sát trên máy thật.
-
 ### `KI-012` — AFC tự ý điều khiển chuyển động XYZ/Z-hop khi `PAUSE`/`RESUME` và `CHANGE_TOOL` (P1 - Fixed local, BLOCKED Mode B)
 - **Status:** Đã có cặp bản vá tùy chọn [`afc-stealthchanger-pause-resume.patch`](../config/scripts/patches/afc-stealthchanger-pause-resume.patch) (`extras/AFC_error.py`) và [`afc-stealthchanger-toolchange.patch`](../config/scripts/patches/afc-stealthchanger-toolchange.patch) (`extras/AFC.py`, đóng `MCB-01`/`MCB-04`) cùng bộ macro phòng vệ `MCB-02..07` cho AFC `790e74d` (`VERIFIED` offline + CI). Chưa áp lên Pi; không bật Mode B cho đến khi áp đủ patch và nghiệm thu theo [`docs/DEPLOYMENT.md#ki-012`](DEPLOYMENT.md#ki-012).
 
