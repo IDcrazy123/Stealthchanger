@@ -1,6 +1,6 @@
 # Hệ thống Macro G-code và Jinja2 (`docs/MACROS.md`)
 
-Tài liệu tổng hợp luồng hoạt động và mối quan hệ giữa các macro chính trong hệ thống (`VERIFIED` 2026-12-22).
+Tài liệu tổng hợp luồng hoạt động và mối quan hệ giữa các macro chính trong hệ thống (`VERIFIED` 2026-12-30).
 
 ## 1. Luồng vòng đời bản in (`Printer-Setup/print-macros.cfg`)
 
@@ -36,9 +36,9 @@ flowchart TD
 
 ### `PAUSE`, `RESUME`, `CANCEL_PRINT` và `idle_timeout`
 - **`[idle_timeout]` (1800 s):** Khi đang `is_paused`, **chỉ tắt hotend** các tool, giữ nguyên bàn nhiệt và stepper XYZ để có thể `RESUME` an toàn; đánh dấu `RESUME.idle_state = True`.
-- **`PAUSE`:** Nếu đang có `_TOOL_RECOVERY` hoặc KTC không ready → gọi `_TOOL_CRASH_SAFE_PAUSE` (không park XYZ). Ngược lại gọi `PAUSE_BASE`, `_PRINT_PAUSED` (lưu `paused_tool`), và `_TOOLHEAD_PARK_PAUSE_CANCEL`.
-- **`RESUME`:** Gọi `INITIALIZE_TOOLCHANGER` → `_RESUME_AFTER_TOOL_CHECK` (kiểm tra `paused_tool == active == detected`, XYZ homed, filament sensor, nhiệt độ; tự gia nhiệt lại nếu bị idle timeout) → `_RESUME_FINALIZE` (kiểm tra lại lần 2 sau `M109`, `VERIFY_TOOL_DETECTED`, xóa `_TOOL_RECOVERY`, gọi `_LED_RESUME_WRAPPER`, `_CLIENT_EXTRUDE`, `RESUME_BASE`).
-- **`CANCEL_PRINT`:** Tắt heater & crash detection + `CANCEL_PRINT_BASE` **trước** bất kỳ chuyển động nào; `_CUSTOM_CANCEL_CLEANUP` chỉ dock/park nếu không có crash recovery.
+- **`PAUSE`:** Nếu đang có `_TOOL_RECOVERY` hoặc KTC không ready → gọi `_TOOL_CRASH_SAFE_PAUSE` (không park XYZ). Ngược lại gọi `PAUSE_BASE`, `_PRINT_PAUSED` (lưu `paused_tool`), và `_TOOLHEAD_PARK_PAUSE_CANCEL` (đỗ thủ công tại **`X180 Y120 Z+5`**, `U3`).
+- **`RESUME`:** Ở cả Mode A & B, nếu `_TOOL_RECOVERY=1` hoặc `_PRINT_STATE != "paused"` sẽ soft-reject và bật popup `action:prompt_show` nhắc chạy **`CONFIRM_TOOL_RECOVERY`** trước. Khi hợp lệ: gọi `INITIALIZE_TOOLCHANGER` → `_RESUME_AFTER_TOOL_CHECK` (kiểm tra `paused_tool == active == detected`, XYZ homed, filament sensor, nhiệt độ, tôn trọng `RESTORE=0`) → `_RESUME_FINALIZE` (kiểm tra lại sau `M109`, `VERIFY_TOOL_DETECTED`, bật `START_CRASH_DETECTION` trước `RESUME_BASE`, `_CLIENT_EXTRUDE` chống lặp qua `extrude_done`, đặt `_PRINT_STATE='printing'` và chạy `_RESUME_LED_SYNC` sau 1.5 s).
+- **`CANCEL_PRINT`:** Tắt heater & crash detection + `CANCEL_PRINT_BASE` **trước** bất kỳ chuyển động nào; chỉ dock/park khi không có crash recovery. **Không tự xóa `_TOOL_RECOVERY`** trên `CANCEL_PRINT` hoặc `PRINT_END` (chỉ `CONFIRM_TOOL_RECOVERY` mới được xóa sau khi kiểm tra vật lý).
 
 ## 2. Lau đầu in (`Printer-Setup/nozzle-clean.cfg`)
 
@@ -49,7 +49,7 @@ flowchart TD
 - **Chế độ:**
   - `CLEAN_NOZZLE MODE=DEEP TEMP=150 WIPES=3 PURGE=40 PURGE_TEMP=<temp>`: purge trên plate, hạ nhiệt về 170 °C lau sơ, hạ về ≤150 °C lau chốt, đậu về bucket.
   - `CLEAN_NOZZLE MODE=TOUCH TEMP=150 WIPES=1`: không purge, yêu cầu QGL đã áp dụng, lau khô ở ≤150 °C ngay trước `CARTOGRAPHER_TOUCH_HOME`.
-  - `PURGE_AND_CLEAN PURGE_TEMP=<temp>`: wrapper thủ công cho `MODE=DEEP`.
+  - `PURGE_AND_CLEAN PURGE_TEMP=<temp>`: wrapper thủ công cho `MODE=DEEP` (mặc định `COOLDOWN=1` khi gọi thủ công để tự tắt heater `T0` sau khi lau, `U6`).
 
 ## 3. Prime Lines (`Printer-Setup/prime-lines.cfg`)
 
@@ -64,7 +64,7 @@ flowchart TD
 
 ## 5. Đèn LED trạng thái (`Printer-Setup/fans-leds.cfg`)
 
-- Kiến trúc **event-driven** (không polling), dùng `TRANSMIT=0` cho index 1 & 2, `TRANSMIT=1` cho index 3 để tránh nhấp nháy trên CAN bus; chèn `G4 P10` giữa các tool khi cập nhật hàng loạt.
+- Kiến trúc **event-driven** (không polling), dùng `TRANSMIT=0` cho index 1 & 2, `TRANSMIT=1` cho index 3, và **`SYNC=0`** trong `_SET_TOOL_LED` để tránh chặn chuyển động; đã gỡ `G4 P10` khỏi `_SYNC_INACTIVE_LEDS` (`A6`).
 - 11 trạng thái: `standby`, `ready`, `heating`, `toolchange`, `leveling`, `calibrating`, `cleaning`, `printing`, `pause`, `complete`, `error`.
 - `LED_INIT` chạy 2 s sau boot để đưa toàn bộ đầu về `standby` và đầu đang gắn về `ready`.
 
@@ -80,10 +80,10 @@ flowchart TD
 - `test-speed.cfg`: `TEST_SPEED`, `TEST_Z_SPEED` (kiểm tra mất bước XY/Z trong giới hạn `[printer]`).
 - `tool-temp-bench.cfg`: `MEASURE_TOOL_HEATUP`, `STOP_TOOL_HEATUP` (đo thời gian gia nhiệt hotend giữa 2 mức nhiệt).
 
-## Cảm biến theo chế độ (nhánh feature/afc-sensor-audit)
+## 8. Cảm biến theo chế độ
 
-Ba lớp lọc legacy chỉ áp dụng Mode A. Mode B giao sự kiện cho AFC. PRINT_START kiểm tra các tool có nhiệt độ yêu cầu dương. RESUME kiểm tra trước và sau chờ nhiệt, đọc lại extruder ở bước cuối. Thiếu object, thiếu trạng thái, disabled hoặc hết sợi đều chặn. T0 phụ chỉ purge khi xác nhận có sợi và có nhiệt độ purge. Xem KI-009.
+Ba lớp lọc legacy chỉ áp dụng Mode A. Mode B giao sự kiện cho AFC. `PRINT_START` kiểm tra các tool có nhiệt độ yêu cầu dương. `RESUME` kiểm tra trước và sau chờ nhiệt, đọc lại extruder ở bước cuối. Thiếu object, thiếu trạng thái, disabled hoặc hết sợi đều chặn. `T0` phụ chỉ purge khi xác nhận có sợi và có nhiệt độ purge (`KI-009` đã nghiệm thu đóng ngày `2026-12-30`).
 
-## AFC Mode B (local 2026-12-23)
+## 9. AFC Mode B
 
-BT_AFC_STATUS chỉ xuất RESPOND cho năm lane. _WGB_BTN_DISPATCH gọi _AFC_BTN_PRESS trên cạnh DOWN. Nếu nhả bị từ chối, kiểm tra trạng thái EBB, load, prep, tool_loaded và lane_loaded. Không cưỡng bức nhả. Xem [giới hạn PREP và bảng nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).
+`BT_AFC_STATUS` chỉ xuất `RESPOND` cho năm lane. `BT_AFC_PREP` kiểm tra sẵn sàng PREP trước khi in; `_AFC_WELCOME_CHECK` và `_AFC_DEFERRED_RUNOUT` có cơ chế retry tránh race lúc khởi động/đổi đầu. `_WGB_BTN_DISPATCH` gọi `_AFC_BTN_PRESS` trên cạnh DOWN. Nếu nhả bị từ chối, kiểm tra trạng thái EBB, `load`, `prep`, `tool_loaded` và `lane_loaded`. Không cưỡng bức nhả. Xem [giới hạn PREP và bảng nghiệm thu](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md).

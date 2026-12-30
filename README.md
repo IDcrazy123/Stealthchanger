@@ -4,13 +4,13 @@ Centralized Klipper configuration, custom macros, Klippy extras, downstream patc
 
 > **For AI Agents & Contributors:** Read [`AGENTS.md`](AGENTS.md) and [`docs/PROJECT_STATE.md`](docs/PROJECT_STATE.md) before proposing or applying any change.
 
-## System Summary (`VERIFIED` 2026-12-24)
+## System Summary (`VERIFIED` 2026-12-30)
 
 - **Host:** Raspberry Pi Compute Module 4 Rev 1.1 (`voron-local`), Debian 12 (MainsailOS 2.2.2), `aarch64`, 3.5 GiB RAM.
 - **Mainboard:** BTT Manta M8P V2.0 (`stm32h723xx`, CAN bus bridge `can0` @ 1 Mbps).
 - **Toolheads (5x):** `T0`–`T4`, each equipped with BTT EBB36 V1.2 (`stm32g0b1xx` CAN), WW BMG extruder (`gear_ratio: 50:10`), TZ V6 2.0 hotend, ADXL345, 3x WS2812 Neopixel, tool presence switch (`detection_pin`), and filament switch sensor.
 - **Bed Probing:** Fixed shuttle-mounted Cartographer V3 CAN (`x_offset=0`, `y_offset=35`) for Z homing, QGL, adaptive bed mesh, and touch home (paired with custom Klipper extra `touch_home_retry.py`).
-- **Calibration:** Axiscope (camera XY alignment + removable PF2 switch for preliminary relative Z); attended first-layer tests own final production Z offsets.
+- **Calibration:** Axiscope (camera XY alignment + permanently mounted PF2 switch for preliminary relative Z — does not collide during normal `G28`/`QGL`); attended first-layer tests own final production Z offsets.
 - **Toolchanger:** `klipper-toolchanger-easy` (`v0.0.0-258`) + `tool_crash.py` (with active-tool validation patch).
 - **Filament Feeder (5-Lane BoxTurtle):** Two WGB V3 boards (`wgb1`, `wgb2` — `stm32f446xx` CAN with internal `temperature_mcu` monitoring) supporting dual-profile switching in `printer.cfg`:
   - **Mode A (Active Production):** Legacy toolhead sensors (`legacy-tool-sensors.cfg`) + BoxTurtle LED/button preview (`wgb5-legacy.cfg`, `bt-controls.cfg`).

@@ -13,7 +13,7 @@ Repository files under `config/` contain sanitized `@VORON_CAN_*@` placeholders 
 
 | Target / Mechanism | Exact Behavior & Rule |
 |---|---|
-| `bash ~/Stealthchanger/config/scripts/install.sh` | **Primary deploy script on Pi.** Deploys the checked-out commit in `~/Stealthchanger` on Pi: verifies idle via Moonraker, preserves `SAVE_CONFIG`, renders all 9 `@VORON_CAN_*@` UUIDs via `render-identities.py`, backs up to `~/printer_data/config_backups/`, syncs without `--delete`, and does **not** auto-restart. |
+| `bash ~/Stealthchanger/config/scripts/install.sh` | **Primary deploy script on Pi (`.cfg`-only).** Deploys the checked-out commit in `~/Stealthchanger` on Pi: verifies idle via Moonraker (incl. `_TOOL_RECOVERY`/AFC), preserves `SAVE_CONFIG`, renders all 9 `@VORON_CAN_*@` UUIDs via `render-identities.py`, backs up to `~/printer_data/config_backups/`, excludes `scripts/`, `__pycache__/`, `*.pyc`, syncs without `--delete`, never patches upstream `.py` files, and does **not** auto-restart. |
 | `bash config/scripts/update.sh` | Downloads a tarball of GitHub `origin/main` into `/tmp` and runs `install.sh`. **Do NOT use `update.sh` to test unmerged branches or local Pi checkouts.** |
 | `scp` / `rsync --delete` to `~/printer_data/config/` | **FORBIDDEN.** Overwrites real CAN UUIDs with `@VORON_CAN_*@`, wipes `SAVE_CONFIG`, or deletes `Generated-Data/`, `mainsail.cfg`, and `readonly-configs/`. |
 | Excluded files (`moonraker.conf`, `mainsail.cfg`, `toolchanger/readonly-configs/*`) | Intentionally untouched by `install.sh`. Never edit KTC-Easy symlinks; `moonraker.conf` changes require separate manual backup & approval. |
@@ -40,7 +40,7 @@ Repository files under `config/` contain sanitized `@VORON_CAN_*@` placeholders 
    - Run `bash ~/Stealthchanger/config/scripts/install.sh` (record the printed `config-install-YYYYMMDD-HHMMSS-XXXXXX` backup path).
    - Restart Klipper **only if explicitly approved** while idle:
      - For `.cfg`-only changes: `POST http://127.0.0.1:7125/printer/restart`.
-     - When `tool_crash.py` or `touch_home_retry.py` changes: **full service restart** (`POST http://127.0.0.1:7125/machine/services/restart?service=klipper` or `sudo systemctl restart klipper`) — soft `/printer/restart` does **not** reload Python modules in `sys.modules`. Verify `monotonic+multidetect patch v2` in `klippy.log`.
+     - Note: `install.sh` never modifies or patches upstream `.py` files (`AGENTS.md` Rule #7); a full `klipper.service` restart is only needed if custom `touch_home_retry.py` is updated.
    - Confirm `state == "ready"` and `warnings == []`.
 
 ## Rollback Procedure (Idle & Approved Only)

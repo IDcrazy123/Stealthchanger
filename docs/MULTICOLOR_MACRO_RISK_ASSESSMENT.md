@@ -3,7 +3,7 @@
 > **Ngày thực hiện:** 2026-12-25 (`VERIFIED` phát hiện ban đầu trên `be9bb5b` / commit `91b2e7d`; đã sửa `MC-01`–`MC-07` và khóa hồi quy trên nhánh `fix/multicolor-macro-risks`, chưa push/deploy production `voron-local`).
 > **Phạm vi:** Toàn bộ macro do người dùng tự viết trong `config/` (18 file Mode A + 2 file Mode B). **Loại trừ hoàn toàn** macro từ các nguồn clone (`mainsail.cfg`, `toolchanger/readonly-configs/*`, mã nguồn upstream `AFC-Klipper-Add-On`).
 > **Bộ giả lập kiểm chứng:** [`tests/test_multicolor_simulation.py`](../tests/test_multicolor_simulation.py) (`22/22 PASS`) và [`tests/check_afc_toolchange_patch.py`](../tests/check_afc_toolchange_patch.py) (`5/5 PASS` trên mã gốc `AFC.py` `790e74d`).
-> **Trạng thái khắc phục:** Đã đóng **9/9 rủi ro Đợt 1 (`MC-01`–`MC-09`, `OBS-01`/`OBS-02` — đang chạy sản xuất Mode A tại `45201e5`)** và dự phán đóng thêm **7/7 rủi ro tương tác đa màu × BoxTurtle AFC Mode B (`MCB-01`–`MCB-07`, `2026-12-26`, `VERIFIED` offline)**.
+> **Trạng thái khắc phục:** Đã đóng **9/9 rủi ro Đợt 1 (`MC-01`–`MC-09`, `OBS-01`/`OBS-02` — đã bao gồm trong bản sản xuất Mode A `51b4edb`)** và dự phán đóng thêm **7/7 rủi ro tương tác đa màu × BoxTurtle AFC Mode B (`MCB-01`–`MCB-07`, `2026-12-26`, `VERIFIED` offline)**.
 
 ---
 

@@ -14,7 +14,7 @@ Lộ trình phát triển và xử lý nợ kỹ thuật, phân loại theo mứ
 - [ ] **P1-6** KI-012 đã sửa offline. Chờ duyệt áp bản vá và nghiệm thu PAUSE/RESUME trước khi in Mode B. Xác minh cả startup và nút nhả sau sửa KI-013.
 
 - [x] **P1-4** Đã đồng bộ main và checkout Pi, xác minh ba file cấu hình live (KI-011).
-- [ ] **P1-5** Nghiệm thu KI-009 trên máy thật khi được duyệt, gồm resume hợp lệ, sai tool và mất sợi trong lúc chờ nhiệt.
+- [x] **P1-5** Đã nghiệm thu `KI-009` trên `voron-local` (`51b4edb`, Mode A, `2026-12-30`): `PAUSE` đỗ đúng `X180 Y120 Z5.4` (`U3`), `RESUME` quay lại in mượt (`A6`, `0` lỗi log/CAN), các guard khóa rảnh `A1`/`A2`/`A4`/`U2`/`U8` đều PASS.
 
 - [ ] **P1-1: Đồng bộ phiên bản firmware MCU trên mạng CAN** (`KI-004`)
   - Hiện tại host Klipper là `v0.14.0-17`, `wgb1`/`wgb2` là `v0.14.0-17`, trong khi `mcu`, `EBB2`, `EBB4` ở `v0.13.0-593`, `EBB0`/`EBB1` ở `v0.13.0-628`, `EBB3` ở `v0.13.0-636`.

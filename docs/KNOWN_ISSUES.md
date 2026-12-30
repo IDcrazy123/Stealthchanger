@@ -33,6 +33,6 @@
 ### `KI-015` — Sai cuộn khi RPC lỗi hoặc cập nhật E lệch thứ tự (P2 - Mitigated local, OPEN)
 - **Status:** Đã có patch Moonraker tùy chọn + SQLite queue/recovery lab (`a71fc25`, `0cecd5c`, VERIFIED 80 ca offline + 9 bài phục hồi). Chưa áp lên Pi và chưa nghiệm thu trên dịch vụ thật. Xem [`docs/BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015`](BOXTURTLE_AFC_SPOOLMAN_DESIGN.md#ki-015).
 
-### `KI-016` — Phát hiện kiểm toán `Voron-Audit` & Blind Audit (`U1`–`U8`, `A1`–`A12`) (P1 - Fixed local / Pending deploy)
-- **Status:** Đã vá offline `.cfg`-only + `install.sh` trên nhánh `fix/blind-audit-operator-architect` (sau `dfaa960`) cho `A1`–`A12` và `U1`–`U6`/`U8` (`U7` **bỏ qua theo xác nhận người vận hành**: gắn sẵn PF2 không va chạm khi `G28`/`QGL`). Không động vào bất kỳ tệp `.py` gốc nào.
+### `KI-016` — Phát hiện kiểm toán `Voron-Audit` & Blind Audit (`U1`–`U8`, `A1`–`A12`) (P1 - Deployed `51b4edb` Mode A; upstream/deferred items tracked)
+- **Status:** Đã triển khai `.cfg`-only + `install.sh` (`51b4edb`) lên `voron-local` cho `A1`–`A12` và `U1`–`U6`/`U8` (`U7` **bỏ qua theo xác nhận người vận hành**: gắn sẵn PF2 không va chạm khi `G28`/`QGL`). Không động vào bất kỳ tệp `.py` gốc nào. Đã nghiệm thu live `U3`, `A6`, `A1`/`A2`/`A4`/`U2`/`U8` (`2026-12-30`).
 - **Chờ duyệt / giới hạn upstream:** `CM4-03`/`E1` (`TEMPERATURE_WAIT` trong `heaters.py` upstream giữ khóa G-code nếu target về `0` giữa lúc chờ `M109`); `A6` (`[bed_mesh]` `fade_end=0` tại dock); `A3`/`A7` (upstream KTC-Easy); `B4`/`B5` (lệch pha SD vs manual); `C3` (`tool-temp-bench.cfg`); `C2` (Mode B chờ nghiệm thu phần cứng).

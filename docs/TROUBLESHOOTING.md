@@ -1,6 +1,6 @@
 # Xử lý sự cố (`docs/TROUBLESHOOTING.md`)
 
-Tài liệu hướng dẫn chẩn đoán nhanh dựa trên cấu hình thực tế và log của `voron-local` (`VERIFIED` 2026-12-22).
+Tài liệu hướng dẫn chẩn đoán nhanh dựa trên cấu hình thực tế và log của `voron-local` (`VERIFIED` 2026-12-30).
 
 ## 1. Lệnh chẩn đoán chỉ đọc (Read-only Diagnostics)
 
@@ -30,8 +30,8 @@ grep -iE "ERROR|WARNING|Traceback" ~/printer_data/logs/moonraker.log | tail -n 2
 - **Cơ chế:** `[tool_crash]` phát hiện mất tín hiệu `detection_pin` 2 lần liên tiếp (0.5 s × 2) hoặc `VERIFY_TOOL_DETECTED` thất bại khi đổi đầu. Hệ thống đặt `_TOOL_RECOVERY.required = 1` và pause tại chỗ **không di chuyển XYZ**.
 - **Khôi phục:**
   1. Kiểm tra vật lý xem đầu in có bị lệch/rơi khỏi shuttle hay kẹt dock không; gắn lại chắc chắn đúng đầu ban đầu (`_PRINT_STATE.paused_tool`).
-  2. Nếu muốn tiếp tục in: bấm `RESUME` (macro tự gọi `INITIALIZE_TOOLCHANGER`, xác minh `active == detected == paused_tool`, làm nóng lại nếu cần, xóa `_TOOL_RECOVERY` rồi tiếp tục).
-  3. Nếu muốn hủy in: bấm `CANCEL_PRINT` (tắt nhiệt ngay, bỏ qua dock/park để tránh va chạm; sau đó tự kiểm tra lại đầu in trước bản in mới).
+  2. Nếu muốn tiếp tục in: chạy **`CONFIRM_TOOL_RECOVERY`** để tái khởi tạo và xác minh `active == detected == paused_tool`, sau đó bấm `RESUME` (macro kiểm tra lại cảm biến/nhiệt và bật lại `START_CRASH_DETECTION` trước `RESUME_BASE`).
+  3. Nếu muốn hủy in: bấm `CANCEL_PRINT` (tắt nhiệt ngay, bỏ qua dock/park để tránh va chạm; khóa `_TOOL_RECOVERY` **vẫn được giữ** — phải kiểm tra đầu in và chạy **`CONFIRM_TOOL_RECOVERY`** trước bản in mới).
 
 ### C. `CARTOGRAPHER_TOUCH_HOME` thất bại trong `PRINT_START`
 - **Cơ chế:** `touch_home_retry.py` tự động bắt `CommandError`, chạy `_PRINT_START_TOUCH_RETRY_CLEAN` (`CLEAN_NOZZLE MODE=TOUCH WIPES=2`) tối đa 2 lần rồi thử chạm lại.
@@ -42,7 +42,7 @@ grep -iE "ERROR|WARNING|Traceback" ~/printer_data/logs/moonraker.log | tail -n 2
 
 ### D. KTC `toolchanger` bị reset về `uninitialized` giữa chừng
 - **Nguyên nhân:** Có lệnh nào đó gây ra Klipper `CommandError` (`gcode:command_error` event làm KTC reset trạng thái).
-- **Phòng ngừa:** Toàn bộ macro bảo trì đã dùng soft-reject (`RESPOND TYPE=error`) khi đang in/pause. Khi viết macro mới, **không dùng `action_raise_error` nếu có khả năng bị bấm nhầm lúc đang in**.
+- **Phòng ngừa:** Toàn bộ macro bảo trì đã dùng soft-reject (`RESPOND TYPE=error`) khi đang in/pause. Khi viết macro mới, **không dùng `action_raise_error` nếu có khả năng bị bấm nhầm lúc đang in**. Ngoài ra `[delayed_gcode _PRINT_TOOL_GUARD]` (`_PRINT_TOOL_GUARD_CHECK`) kiểm tra định kỳ mỗi `2 s` trạng thái `toolchanger`, cảm biến phát hiện và ánh xạ `toolhead.extruder` khi đang in.
 - **Khôi phục khi máy rảnh:** Chạy `INITIALIZE_TOOLCHANGER` rồi kiểm tra `toolchanger.status == "ready"`.
 
 ### E. Cảm biến hết sợi báo giả hoặc báo trên đầu đang đậu

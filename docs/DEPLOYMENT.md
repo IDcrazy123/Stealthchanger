@@ -66,7 +66,7 @@ Backup trước ghi tại `/home/voron/printer_data/config_backups/config-instal
 | `config/toolchanger/toolchanger-config.cfg` | `/home/voron/printer_data/config/toolchanger/toolchanger-config.cfg` | User-owned KTC hooks |
 | `config/toolchanger/tools/T0..T4.cfg` | `/home/voron/printer_data/config/toolchanger/tools/T0..T4.cfg` | CAN UUID render cục bộ |
 | `config/scripts/klippy_extras/touch_home_retry.py` | `/home/voron/klipper/klippy/extras/touch_home_retry.py` | Được `install.sh` sao chép khi có thay đổi |
-| `config/scripts/patches/tool_crash-active-tool-validation.patch` | `/home/voron/klipper/klippy/extras/tool_crash.py` | Được `install.sh` kiểm tra & áp dụng nếu cần |
+| `config/scripts/patches/*.patch` | *(Chỉ lưu trong repo)* | **Không tự động áp** lên tệp `.py` gốc upstream (`AGENTS.md` Rule #7 — `.cfg`-only deploy) |
 | `config/moonraker.conf` | `/home/voron/printer_data/config/moonraker.conf` | **Bị exclude** khỏi `install.sh` để bảo vệ thiết lập mạng cục bộ |
 | *(Không lưu trong repo)* | `/home/voron/printer_data/config/toolchanger/readonly-configs/*` | Symlink do `~/klipper-toolchanger-easy` sở hữu |
 | *(Không lưu trong repo)* | `/home/voron/printer_data/config/mainsail.cfg` | Do `~/mainsail-config` sở hữu |
@@ -74,13 +74,13 @@ Backup trước ghi tại `/home/voron/printer_data/config_backups/config-instal
 ## 2. Cơ chế `install.sh` và `render-identities.py`
 
 Script `config/scripts/install.sh` trên máy in thực hiện quy trình triển khai bảo vệ nhiều lớp:
-1. **Kiểm tra máy rảnh (`check_printer_idle`):** Truy vấn Moonraker cục bộ (`127.0.0.1:7125`); từ chối nếu đang in, pause, đổi đầu, sấy sợi, benchmark hoặc không xác định được trạng thái.
+1. **Kiểm tra máy rảnh (`check_printer_idle`):** Truy vấn Moonraker cục bộ (`127.0.0.1:7125`); từ chối nếu đang in, pause, đổi đầu, `_TOOL_RECOVERY=1`, AFC đang hoạt động, sấy sợi, benchmark hoặc không xác định được trạng thái.
 2. **Bảo vệ `SAVE_CONFIG` (`prepare_saved_config`):** Giữ nguyên byte-for-byte khối `SAVE_CONFIG` hiện tại (từ chối ghi đè trừ khi đặt `VORON_ALLOW_CALIBRATION_REPLACE=1`).
 3. **Kiểm tra symlink KTC-Easy:** Đảm bảo 6 symlink trong `toolchanger/readonly-configs/` tồn tại và hợp lệ.
-4. **Preflight runtime:** Kiểm tra `tool_crash.py` (đã vá hay có thể áp patch sạch `--fuzz=0`) và `touch_home_retry.py`.
+4. **Preflight runtime (chỉ đọc):** Kiểm tra sự tồn tại của `tool_crash.py` (tuyệt đối không sửa/vá tệp `.py` gốc upstream — `AGENTS.md` Rule #7) và `touch_home_retry.py`.
 5. **Render CAN UUID trong staging tạm:** `render-identities.py` đọc CAN UUID theo từng section `[mcu ...]` từ cấu hình đang chạy trên máy (hoặc `VORON_IDENTITIES_FILE`) và thay thế đủ **9 placeholder** (`MAIN`, `CARTOGRAPHER`, `T0..T4`, `WGB1`, `WGB2`) trong `/tmp/voron-public-payload.*` (đã xác minh bằng unit test `tests/test_render_identities.py`).
-6. **Backup trước khi ghi:** Sao lưu toàn bộ `~/printer_data/config/` vào `~/printer_data/config_backups/config-install-YYYYMMDD-HHMMSS-XXXXXX/` (kèm `runtime/` nếu có vá `tool_crash.py` hoặc cập nhật `touch_home_retry.py`).
-7. **Rsync không dùng `--delete`:** Bảo toàn file cục bộ, `Generated-Data/`, `moonraker.conf` và `readonly-configs/`.
+6. **Backup trước khi ghi:** Sao lưu toàn bộ `~/printer_data/config/` vào `~/printer_data/config_backups/config-install-YYYYMMDD-HHMMSS-XXXXXX/` (kèm `runtime/` nếu có cập nhật `touch_home_retry.py`).
+7. **Rsync không dùng `--delete`:** Loại trừ `scripts/`, `__pycache__/`, `*.pyc`; bảo toàn file cục bộ, `Generated-Data/`, `moonraker.conf` và `readonly-configs/`.
 8. **Không tự restart:** Yêu cầu người vận hành review diff rồi mới restart Klipper/Moonraker khi máy rảnh.
 
 ## 3. Quy trình chuẩn trước khi triển khai (Pre-Deployment Checklist)
